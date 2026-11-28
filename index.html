@@ -724,7 +724,10 @@
                 <label for="message">지원 동기 및 문의사항(간략히)</label>
                 <textarea id="message" name="message" rows="3" placeholder="CAN에 지원하게 된 동기나 궁금한점을 적어주세요." required></textarea>
               </div>
-              <button type="submit" class="btn btn-primary btn-full">지원하기</button>
+              <div class="form-group honeypot" aria-hidden="true"><label for="website">Website</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off" /></div>
+              <div id="turnstileWidget"></div>
+              <p id="applicationStatus" role="status" aria-live="polite"></p>
+              <button type="submit" disabled class="btn btn-primary btn-full">지원하기</button>
             </form>
           </div>
         </div>
@@ -813,7 +816,7 @@
   <div class="toast" id="toast"></div>
 
   <script type="module" src="js/script.js"></script>
-  <script type="module" src="js/firebase-form.js"></script>
+  <script type="module" src="js/application-form.js"></script>
   <script>lucide.createIcons();</script>
 </body>
 </html>

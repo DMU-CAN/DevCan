@@ -3,6 +3,12 @@
   background: var(--bg);
 }
 
+[hidden] { display: none !important; }
+.admin-identity { overflow-wrap: anywhere; color: var(--text-muted); font-size: 0.875rem; }
+.admin-table td { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 360px; }
+.admin-ghost + .admin-ghost { margin-top: 0; }
+button:disabled { opacity: 0.55; cursor: wait; }
+
 .admin-shell {
   min-height: 100vh;
 }

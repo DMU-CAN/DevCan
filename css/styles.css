@@ -56,6 +56,10 @@ img {
   --transition: 0.3s ease;
 }
 
+.honeypot { position: absolute !important; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+#applicationStatus { margin: 12px 0; color: var(--text-light); }
+#turnstileWidget { margin-top: 12px; }
+
 
 /* ── COMMON ── */
 .container { max-width: 1200px; margin: 0 auto; padding: 0 24px; }
@@ -553,6 +557,7 @@ img {
   transition: transform 0.4s ease;
 }
 .gallery-img:hover { transform: scale(1.03); }
+.gallery-photo { width: 100%; height: 100%; object-fit: cover; display: block; }
 .gallery-img::before {
   content: ''; position: absolute; inset: 0;
   background: linear-gradient(135deg, rgba(108,99,255,0.8), rgba(0,0,0,0.4));

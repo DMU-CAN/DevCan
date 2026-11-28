@@ -1,4 +1,5 @@
 import { siteCollections } from './site-data.js';
+import { api } from './api.js';
 
 const CMS_COLLECTIONS = ['members', 'activities', 'projects', 'notices', 'gallery'];
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -38,38 +39,15 @@ function showToast(msg) {
 }
 window.showToast = showToast;
 
-async function getFirebaseCms() {
-  try {
-    const [{ firebaseConfig }, appMod, firestoreMod] = await Promise.all([
-      import('./firebase-config.js'),
-      import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js'),
-      import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js')
-    ]);
-    const app = appMod.initializeApp(firebaseConfig);
-    const db = firestoreMod.getFirestore(app);
-    return { db, ...firestoreMod };
-  } catch (err) {
-    console.info('Firebase CMS unavailable; rendering fallback data.', err);
-    return null;
-  }
-}
-
-async function fetchCollection(cms, name) {
-  if (!cms) return siteCollections[name] ?? [];
-  try {
-    const snap = await cms.getDocs(cms.collection(cms.db, name));
-    const data = snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() }));
-    return data.length ? data : siteCollections[name] ?? [];
-  } catch (err) {
-    console.warn(`Failed to fetch ${name}; using fallback data.`, err);
-    return siteCollections[name] ?? [];
-  }
-}
-
 async function loadCmsData() {
-  const cms = await getFirebaseCms();
-  const entries = await Promise.all(CMS_COLLECTIONS.map(async name => [name, await fetchCollection(cms, name)]));
-  return Object.fromEntries(entries);
+  try {
+    const data = await api('/api/content');
+    if (!CMS_COLLECTIONS.every(name => Array.isArray(data[name]))) throw new Error('Invalid CMS response');
+    return data;
+  } catch (err) {
+    console.info('CMS unavailable; rendering fallback data.', err);
+    return siteCollections;
+  }
 }
 
 function renderMembers(items) {
@@ -156,7 +134,8 @@ function renderGallery(items) {
   if (!root) return;
   root.innerHTML = sortByOrder(items).map(item => `
     <div class="gallery-item ${item.size && item.size !== 'normal' ? esc(item.size) : ''}" data-category="${esc(item.category)}">
-      <div class="gallery-img" style="background: url('${esc(item.imageUrl)}') center/cover no-repeat;">
+      <div class="gallery-img">
+        <img class="gallery-photo" src="${esc(item.imageUrl)}" alt="${esc(item.title)}" loading="lazy" />
         <div class="gallery-overlay">
           <h4>${esc(item.title)}</h4>
           <p>${esc(categoryLabel(item.category))} · ${esc(item.date)}</p>

@@ -1,8 +1,8 @@
-import { seedCollections } from './site-data.js';
+import { api } from './api.js';
 
 const tabs = [
   { key: 'members', label: '임원진', icon: 'users', columns: ['order', 'name', 'roleLabel', 'grade'], fields: [
-    ['name', '이름'], ['photoUrl', '사진 URL'], ['role', '역할', 'select', ['president', 'vp', 'general']], ['roleLabel', '역할명'], ['grade', '학년/학과'], ['skills', '기술', 'array'], ['order', '순서', 'number']
+    ['imageFile', '사진 업로드', 'file'], ['name', '이름'], ['photoUrl', '사진 URL'], ['role', '역할', 'select', ['president', 'vp', 'general']], ['roleLabel', '역할명'], ['grade', '학년/학과'], ['skills', '기술', 'array'], ['order', '순서', 'number']
   ] },
   { key: 'activities', label: '활동', icon: 'zap', columns: ['order', 'icon', 'title', 'desc'], fields: [
     ['icon', '아이콘'], ['title', '제목'], ['desc', '설명', 'textarea'], ['tags', '태그', 'array'], ['order', '순서', 'number']
@@ -14,17 +14,18 @@ const tabs = [
     ['badge', '배지'], ['badgeType', '배지 타입', 'select', ['default', 'pin', 'event']], ['icon', '아이콘'], ['title', '제목'], ['summary', '요약', 'textarea'], ['date', '날짜'], ['detailHtml', '상세 HTML', 'textarea'], ['pinned', '상단 고정', 'checkbox'], ['order', '순서', 'number']
   ] },
   { key: 'gallery', label: '갤러리', icon: 'image', columns: ['order', 'imageUrl', 'category', 'title', 'date'], fields: [
-    ['imageFile', '이미지 업로드', 'file'], ['imageUrl', '이미지 URL'], ['storagePath', 'Storage 경로'], ['size', '크기', 'select', ['normal', 'large', 'tall']], ['category', '카테고리', 'select', ['news', 'study', 'event', 'project']], ['title', '제목'], ['date', '날짜'], ['order', '순서', 'number']
+    ['imageFile', '이미지 업로드', 'file'], ['imageUrl', '이미지 URL'], ['size', '크기', 'select', ['normal', 'large', 'tall']], ['category', '카테고리', 'select', ['news', 'study', 'event', 'project']], ['title', '제목'], ['date', '날짜'], ['order', '순서', 'number']
   ] },
-  { key: 'applications', label: '지원서', icon: 'file-text', columns: ['studentId', 'name', 'dept', 'phone', 'interest'], readonly: true }
+  { key: 'applications', label: '지원서', icon: 'file-text', columns: ['studentId', 'name', 'dept', 'phone', 'interest', 'message', 'submittedAt'], readonly: true }
 ];
 
 const state = {
-  fb: null,
   user: null,
   active: tabs[0],
   items: [],
-  editing: null
+  editing: null,
+  busy: false,
+  loading: 0
 };
 
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -46,25 +47,6 @@ function esc(value = '') {
     .replaceAll("'", '&#039;');
 }
 
-async function loadFirebase() {
-  const [{ firebaseConfig }, appMod, authMod, firestoreMod, storageMod] = await Promise.all([
-    import('./firebase-config.js'),
-    import('https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js'),
-    import('https://www.gstatic.com/firebasejs/10.12.0/firebase-auth.js'),
-    import('https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js'),
-    import('https://www.gstatic.com/firebasejs/10.12.0/firebase-storage.js')
-  ]);
-  const app = appMod.initializeApp(firebaseConfig);
-  return {
-    auth: authMod.getAuth(app),
-    db: firestoreMod.getFirestore(app),
-    storage: storageMod.getStorage(app),
-    ...authMod,
-    ...firestoreMod,
-    ...storageMod
-  };
-}
-
 function sortItems(items) {
   if (state.active.key === 'notices') {
     return [...items].sort((a, b) => {
@@ -75,12 +57,6 @@ function sortItems(items) {
   return [...items].sort((a, b) => (a.order ?? 999) - (b.order ?? 999));
 }
 
-async function isAdminUser(user) {
-  if (!user) return false;
-  const ref = state.fb.doc(state.fb.db, 'admins', user.uid);
-  return (await state.fb.getDoc(ref)).exists();
-}
-
 function renderTabs() {
   $('#adminTabs').innerHTML = tabs.map(tab => `
     <button class="admin-tab ${tab.key === state.active.key ? 'active' : ''}" data-tab="${tab.key}" type="button">
@@ -89,8 +65,9 @@ function renderTabs() {
   `).join('');
   $$('.admin-tab').forEach(btn => {
     btn.onclick = () => {
+      if (state.busy) return;
       state.active = tabs.find(tab => tab.key === btn.dataset.tab);
-      loadTable();
+      loadTable().catch(showError);
     };
   });
   if (window.lucide) lucide.createIcons();
@@ -102,14 +79,19 @@ function setAlert(message = '') {
   el.textContent = message;
 }
 
+function showError(error) { setAlert(error.message || '요청에 실패했습니다.'); toast(error.message); }
+
 async function loadTable() {
+  const version = ++state.loading;
+  const active = state.active;
   renderTabs();
   setAlert('');
-  $('#panelTitle').textContent = state.active.label;
-  $('#newItemBtn').hidden = !!state.active.readonly;
-
-  const snap = await state.fb.getDocs(state.fb.collection(state.fb.db, state.active.key));
-  state.items = sortItems(snap.docs.map(docSnap => ({ id: docSnap.id, ...docSnap.data() })));
+  $('#panelTitle').textContent = active.label;
+  $('#newItemBtn').hidden = !!active.readonly;
+  $('#tableBody').innerHTML = '<tr><td>불러오는 중…</td></tr>';
+  const items = await api('/api/admin/collections/' + active.key);
+  if (version !== state.loading) return;
+  state.items = sortItems(items);
   renderTable();
 }
 
@@ -121,26 +103,27 @@ function renderTable() {
       ${columns.map(col => `<td>${formatCell(col, item[col])}</td>`).join('')}
       <td>
         <div class="admin-row-actions">
-          ${state.active.readonly ? '' : `<button class="admin-small-btn" data-edit="${item.id}" type="button">수정</button>`}
-          <button class="admin-small-btn" data-delete="${item.id}" type="button">삭제</button>
+          ${state.active.readonly ? '' : `<button class="admin-small-btn" data-edit="${esc(item.id)}" type="button">수정</button>`}
+          <button class="admin-small-btn" data-delete="${esc(item.id)}" type="button">삭제</button>
         </div>
       </td>
     </tr>
   `).join('') || `<tr><td colspan="${columns.length + 1}">데이터가 없습니다.</td></tr>`;
 
   $$('[data-edit]').forEach(btn => { btn.onclick = () => openEditor(state.items.find(item => item.id === btn.dataset.edit)); });
-  $$('[data-delete]').forEach(btn => { btn.onclick = () => deleteItem(state.items.find(item => item.id === btn.dataset.delete)); });
+  $$('[data-delete]').forEach(btn => { btn.onclick = () => deleteItem(state.items.find(item => item.id === btn.dataset.delete)).catch(showError); });
 }
 
 function formatCell(col, value) {
-  if (col === 'imageUrl' && value) return `<img class="admin-preview" src="${esc(value)}" alt="" />`;
+  if (['imageUrl', 'photoUrl'].includes(col) && value) return `<img class="admin-preview" src="${esc(value)}" alt="" />`;
   if (Array.isArray(value)) return esc(value.join(', '));
   if (typeof value === 'boolean') return value ? 'Y' : 'N';
-  if (value && typeof value.toDate === 'function') return esc(value.toDate().toLocaleString('ko-KR'));
+  if (col === 'submittedAt' && value) return esc(new Date(value).toLocaleString('ko-KR'));
   return esc(value ?? '');
 }
 
 function openEditor(item = null) {
+  if (state.busy) return;
   state.editing = item;
   $('#editorTitle').textContent = item ? `${state.active.label} 수정` : `${state.active.label} 추가`;
   $('#deleteItemBtn').hidden = !item;
@@ -168,133 +151,117 @@ function renderField(key, label, type, options, item) {
 }
 
 function closeEditor() {
+  if (state.busy) return;
   $('#editorModal').hidden = true;
   state.editing = null;
   $('#editorForm').reset();
 }
 
-async function saveItem(event) {
-  event.preventDefault();
-  const form = new FormData(event.currentTarget);
-  const payload = {};
-
-  for (const [key, label, type = 'text'] of state.active.fields) {
-    if (type === 'file') continue;
-    if (type === 'checkbox') {
-      payload[key] = form.get(key) === 'on';
-    } else if (type === 'array') {
-      payload[key] = String(form.get(key) || '').split(',').map(part => part.trim()).filter(Boolean);
-    } else if (type === 'number') {
-      payload[key] = Number(form.get(key) || 0);
-    } else {
-      payload[key] = String(form.get(key) || '').trim();
-    }
-  }
-
-  if (state.active.key === 'gallery') {
-    const file = form.get('imageFile');
-    if (file && file.size) {
-      const path = `gallery/${Date.now()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, '_')}`;
-      const storageRef = state.fb.ref(state.fb.storage, path);
-      await state.fb.uploadBytes(storageRef, file);
-      payload.imageUrl = await state.fb.getDownloadURL(storageRef);
-      payload.storagePath = path;
-    }
-  }
-
-  const id = state.editing?.id || createDocId(payload);
-  await state.fb.setDoc(state.fb.doc(state.fb.db, state.active.key, id), payload, { merge: true });
-  closeEditor();
-  toast('저장되었습니다.');
-  await loadTable();
+async function compressImage(file) {
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) throw new Error('JPG, PNG, WebP 이미지를 선택해주세요.');
+  if (file.size > 20 * 1024 * 1024) throw new Error('원본 사진은 20MB 이하여야 합니다.');
+  const bitmap = await createImageBitmap(file);
+  try {
+    const scale = Math.min(1, 1920 / Math.max(bitmap.width, bitmap.height));
+    const canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/webp', 0.82));
+    if (!blob || blob.size > 2 * 1024 * 1024) throw new Error('압축된 사진이 2MB를 초과합니다. 작은 사진을 선택해주세요.');
+    return blob;
+  } finally { bitmap.close(); }
 }
 
-function createDocId(payload) {
-  const base = payload.title || payload.name || payload.studentId || `${state.active.key}-${Date.now()}`;
-  return String(base).trim().toLowerCase().replace(/[^a-z0-9가-힣]+/gi, '-').replace(/^-|-$/g, '') || `${state.active.key}-${Date.now()}`;
+async function saveItem(event) {
+  event.preventDefault();
+  if (state.busy) return;
+  const form = new FormData(event.currentTarget);
+  const collection = state.active.key;
+  const id = state.editing?.id || crypto.randomUUID();
+  const payload = {};
+  for (const [key, , type = 'text'] of state.active.fields) {
+    if (type === 'file') continue;
+    if (type === 'checkbox') payload[key] = form.get(key) === 'on';
+    else if (type === 'array') payload[key] = String(form.get(key) || '').split(',').map(part => part.trim()).filter(Boolean);
+    else if (type === 'number') payload[key] = Number(form.get(key) || 0);
+    else payload[key] = String(form.get(key) || '').trim();
+  }
+  state.busy = true;
+  const button = event.currentTarget.querySelector('button[type="submit"]');
+  button.disabled = true;
+  button.textContent = '저장 중…';
+  try {
+    let body = JSON.stringify(payload);
+    const file = form.get('imageFile');
+    if (file?.size) {
+      body = new FormData();
+      body.set('data', JSON.stringify(payload));
+      body.set('image', await compressImage(file), 'photo.webp');
+    }
+    await api('/api/admin/collections/' + collection + '/' + encodeURIComponent(id), { method: 'PUT', body });
+    state.busy = false;
+    closeEditor();
+    toast('저장되었습니다.');
+    await loadTable();
+  } catch (error) { showError(error); }
+  finally { state.busy = false; button.disabled = false; button.textContent = '저장'; }
 }
 
 async function deleteItem(item) {
-  if (!item) return;
-  if (!confirm('정말 삭제할까요?')) return;
-  if (state.active.key === 'gallery' && item.storagePath) {
-    try {
-      await state.fb.deleteObject(state.fb.ref(state.fb.storage, item.storagePath));
-    } catch (err) {
-      console.warn('Storage delete failed; deleting Firestore document anyway.', err);
-    }
-  }
-  await state.fb.deleteDoc(state.fb.doc(state.fb.db, state.active.key, item.id));
-  if (state.editing?.id === item.id) closeEditor();
-  toast('삭제되었습니다.');
-  await loadTable();
+  if (!item || state.busy || !confirm('정말 삭제할까요?')) return;
+  state.busy = true;
+  try {
+    await api('/api/admin/collections/' + state.active.key + '/' + encodeURIComponent(item.id), { method: 'DELETE' });
+    state.busy = false;
+    if (state.editing?.id === item.id) closeEditor();
+    toast('삭제되었습니다.');
+    await loadTable();
+  } finally { state.busy = false; }
 }
 
 async function seedInitialData() {
-  if (!confirm('현재 초기 데이터를 Firestore에 병합 저장할까요? 기존 같은 ID 문서는 덮어쓸 수 있습니다.')) return;
-  for (const [collectionName, items] of Object.entries(seedCollections)) {
-    for (const item of items) {
-      const { id, ...payload } = item;
-      await state.fb.setDoc(state.fb.doc(state.fb.db, collectionName, id), payload, { merge: true });
-    }
-  }
-  toast('초기 데이터 시딩이 완료되었습니다.');
-  await loadTable();
-}
-
-async function login(event) {
-  event.preventDefault();
-  $('#loginMessage').textContent = '';
+  if (state.busy || !confirm('누락된 기본 콘텐츠를 추가할까요? 기존 항목은 덮어쓰지 않습니다.')) return;
+  state.busy = true;
   try {
-    const credential = await state.fb.signInWithEmailAndPassword(
-      state.fb.auth,
-      $('#adminEmail').value.trim(),
-      $('#adminPassword').value
-    );
-    if (!(await isAdminUser(credential.user))) {
-      await state.fb.signOut(state.fb.auth);
-      $('#loginMessage').textContent = '관리자 권한이 없습니다. admins/{uid} 문서를 먼저 생성해주세요.';
-      return;
-    }
-    await showDashboard(credential.user);
-  } catch (err) {
-    console.error(err);
-    $('#loginMessage').textContent = '로그인에 실패했습니다. 이메일과 비밀번호를 확인해주세요.';
-  }
+    await api('/api/admin/seed', { method: 'POST' });
+    toast('기본 콘텐츠를 추가했습니다.');
+    await loadTable();
+  } finally { state.busy = false; }
 }
 
-async function showDashboard(user) {
-  state.user = user;
-  $('#loginView').hidden = true;
-  $('#dashboardView').hidden = false;
-  await loadTable();
+async function exportData() {
+  const data = await api('/api/admin/export');
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'devcan-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 async function boot() {
+  $('#loginLink').href = '/admin';
   try {
-    state.fb = await loadFirebase();
-  } catch (err) {
-    $('#loginMessage').textContent = 'firebase-config.js를 불러올 수 없습니다.';
-    console.error(err);
-    return;
+    state.user = await api('/api/admin/session');
+    $('#loginView').hidden = true;
+    $('#dashboardView').hidden = false;
+    $('#adminIdentity').textContent = state.user.development ? '로컬 개발 모드' : state.user.email;
+    $('#logoutBtn').hidden = state.user.development;
+    $('#logoutBtn').onclick = () => { location.href = '/cdn-cgi/access/logout'; };
+    $('#newItemBtn').onclick = () => openEditor();
+    $('#editorClose').onclick = closeEditor;
+    $('#editorModal').onclick = e => { if (e.target.id === 'editorModal') closeEditor(); };
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeEditor(); });
+    $('#editorForm').onsubmit = saveItem;
+    $('#deleteItemBtn').onclick = () => deleteItem(state.editing).catch(showError);
+    $('#seedBtn').onclick = () => seedInitialData().catch(showError);
+    $('#exportBtn').onclick = () => exportData().catch(showError);
+    await loadTable();
+  } catch (error) {
+    if (state.user) showError(error);
+    else $('#loginMessage').textContent = error.message;
   }
-
-  $('#loginForm').onsubmit = login;
-  $('#logoutBtn').onclick = async () => {
-    await state.fb.signOut(state.fb.auth);
-    location.reload();
-  };
-  $('#newItemBtn').onclick = () => openEditor();
-  $('#editorClose').onclick = closeEditor;
-  $('#editorModal').onclick = e => { if (e.target.id === 'editorModal') closeEditor(); };
-  $('#editorForm').onsubmit = saveItem;
-  $('#deleteItemBtn').onclick = () => deleteItem(state.editing);
-  $('#seedBtn').onclick = seedInitialData;
-
-  state.fb.onAuthStateChanged(state.fb.auth, async user => {
-    if (user && await isAdminUser(user)) await showDashboard(user);
-  });
-  renderTabs();
 }
 
 boot();

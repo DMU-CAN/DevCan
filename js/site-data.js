@@ -32,15 +32,13 @@ export const siteCollections = {
     { id: 'snacks-2025', badge: '학술', badgeType: 'default', icon: 'file-text', title: '동아리방 내 새로운 비품 및 다과 보충', summary: '동아리방 내 새로운 비품이 추가되었고, 다과도 보충되었습니다!!!!!', date: '2025.11.13', pinned: false, order: 6, detailHtml: '<p>총 8개 팀이 발표를 진행하였으며, 아래와 같이 시상하였습니다.</p><p><strong>추가된 비품목록 </strong>공기청정기 , 프린터기 , 커피포트 , 대형칠판 , 보드마카류 , A4용지</p><p><strong>추가된 다과목록 </strong>오예스미니 , 초코하임 , 화이트하임 , 쿠크다스 , 촉촉한초코칩 , 빈츠 , 엄마손 , 마가렛트 , 오뜨치즈 , 후렌치파이 소라과자</p><p>동아리방 많이 이용 부탁드립니다!!</p>' }
   ],
   gallery: [
-    { id: 'blackboard', imageUrl: 'assets/images/int.jpg', storagePath: '', size: 'normal', category: 'news', title: '칠판에 누가 그렸냐', date: '2025.11', order: 1 },
-    { id: 'ot-2025', imageUrl: 'assets/images/OT.png', storagePath: '', size: 'large', category: 'study', title: '2025 신입생 OT', date: '2025.03', order: 2 },
-    { id: 'party-2025', imageUrl: 'assets/images/sul1.jpg', storagePath: '', size: 'normal', category: 'event', title: '2025년 2학기 종강파티', date: '2024.12', order: 3 },
-    { id: 'project-award-1', imageUrl: 'assets/images/sang1.jpg', storagePath: '', size: 'normal', category: 'project', title: '너무너무 고생하셨어요!!!', date: '2023.12', order: 4 },
-    { id: 'mt-2025', imageUrl: 'assets/images/mt1.jpg', storagePath: '', size: 'tall', category: 'event', title: '2025년 하반기 MT', date: '2026.01', order: 5 },
-    { id: 'snacks-room', imageUrl: 'assets/images/sn2.jpg', storagePath: '', size: 'normal', category: 'news', title: '과자 먹으러 오세요..!', date: '2025.11', order: 6 },
-    { id: 'snacks-arrived', imageUrl: 'assets/images/sn1.jpg', storagePath: '', size: 'normal', category: 'study', title: '주문한 과자들 도착했습니다!!!!!!!!!!!!', date: '2025.05', order: 7 },
-    { id: 'project-award-2', imageUrl: 'assets/images/sang2.jpg', storagePath: '', size: 'normal', category: 'project', title: '동양미래대 EXPO 수상!', date: '2024.11', order: 8 }
+    { id: 'blackboard', imageUrl: 'assets/images/int.jpg', size: 'normal', category: 'news', title: '칠판에 누가 그렸냐', date: '2025.11', order: 1 },
+    { id: 'ot-2025', imageUrl: 'assets/images/OT.png', size: 'large', category: 'study', title: '2025 신입생 OT', date: '2025.03', order: 2 },
+    { id: 'party-2025', imageUrl: 'assets/images/sul1.jpg', size: 'normal', category: 'event', title: '2025년 2학기 종강파티', date: '2024.12', order: 3 },
+    { id: 'project-award-1', imageUrl: 'assets/images/sang1.jpg', size: 'normal', category: 'project', title: '너무너무 고생하셨어요!!!', date: '2023.12', order: 4 },
+    { id: 'mt-2025', imageUrl: 'assets/images/mt1.jpg', size: 'tall', category: 'event', title: '2025년 하반기 MT', date: '2026.01', order: 5 },
+    { id: 'snacks-room', imageUrl: 'assets/images/sn2.jpg', size: 'normal', category: 'news', title: '과자 먹으러 오세요..!', date: '2025.11', order: 6 },
+    { id: 'snacks-arrived', imageUrl: 'assets/images/sn1.jpg', size: 'normal', category: 'study', title: '주문한 과자들 도착했습니다!!!!!!!!!!!!', date: '2025.05', order: 7 },
+    { id: 'project-award-2', imageUrl: 'assets/images/sang2.jpg', size: 'normal', category: 'project', title: '동양미래대 EXPO 수상!', date: '2024.11', order: 8 }
   ]
 };
-
-export const seedCollections = siteCollections;

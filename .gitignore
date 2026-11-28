@@ -9,3 +9,12 @@ Thumbs.db
 # Editor
 .vscode/
 .idea/
+
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+!.env.example

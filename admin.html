@@ -17,17 +17,8 @@
       <div class="admin-login-card">
         <a href="index.html" class="admin-logo">&lt;CAN/&gt;</a>
         <h1>관리자 로그인</h1>
-        <form id="loginForm">
-          <label>
-            이메일
-            <input type="email" id="adminEmail" autocomplete="email" required />
-          </label>
-          <label>
-            비밀번호
-            <input type="password" id="adminPassword" autocomplete="current-password" required />
-          </label>
-          <button class="btn btn-primary btn-full" type="submit">로그인</button>
-        </form>
+        <p>허용된 Google 계정으로 로그인해주세요.</p>
+        <a class="btn btn-primary btn-full" id="loginLink" href="/admin">Google 계정으로 로그인</a>
         <p class="admin-message" id="loginMessage"></p>
       </div>
     </section>
@@ -35,8 +26,10 @@
     <section class="admin-dashboard" id="dashboardView" hidden>
       <aside class="admin-sidebar">
         <a href="index.html" class="admin-logo">&lt;CAN/&gt;</a>
+        <p id="adminIdentity" class="admin-identity"></p>
         <nav class="admin-tabs" id="adminTabs"></nav>
-        <button class="admin-ghost" id="seedBtn" type="button"><i data-lucide="database"></i> 초기 데이터 시딩</button>
+        <button class="admin-ghost" id="exportBtn" type="button"><i data-lucide="download"></i> 데이터 내보내기</button>
+        <button class="admin-ghost" id="seedBtn" type="button"><i data-lucide="database"></i> 기본 콘텐츠 추가</button>
         <button class="admin-ghost" id="logoutBtn" type="button"><i data-lucide="log-out"></i> 로그아웃</button>
       </aside>
       <section class="admin-main">
