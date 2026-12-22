@@ -1,7 +1,7 @@
 {
   "id": "jinwoo",
   "name": "김진우",
-  "photoUrl": "/DevCan/assets/images/Jinwoo.jpg",
+  "photoUrl": "/DevCan/assets/images/can-0b5911cc-cf2a-4155-b0d4-7674f685c88e.webp",
   "role": "vp",
   "roleLabel": "부회장",
   "grade": "컴퓨터소프트웨어공학과 3학년",
@@ -10,5 +10,6 @@
     "Network",
     "Security Monitoring/SOC"
   ],
-  "order": 2
+  "order": 2,
+  "bio": ""
 }
