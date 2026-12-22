@@ -21,6 +21,7 @@ jobs:
       - run: npm ci
       - run: npm run test:oauth
       - run: npm run test:admin
+      - run: npm run test:intake
       - run: npm run build:pages
         env:
           BASE_PATH: ${{ vars.PAGES_BASE_PATH || '/DevCan/' }}

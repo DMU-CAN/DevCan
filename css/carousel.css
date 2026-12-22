@@ -1,0 +1,186 @@
+.can-carousel {
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #080b13;
+  isolation: isolate;
+}
+.carousel-track {
+  display: flex;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  aspect-ratio: 16/10;
+  touch-action: pan-x pan-y;
+}
+.carousel-track::-webkit-scrollbar {
+  display: none;
+}
+.carousel-slide {
+  flex: 0 0 100%;
+  min-width: 0;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  margin: 0;
+  position: relative;
+}
+.carousel-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  position: absolute;
+  inset: 0;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.compact .carousel-slide img {
+  object-fit: cover;
+}
+.carousel-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 5;
+  width: 34px;
+  height: 40px;
+  border: 1px solid #ffffff30;
+  border-radius: 8px;
+  background: #10131ec9;
+  color: #fff;
+  font: 26px/1 sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.carousel-arrow.prev {
+  left: 10px;
+}
+.carousel-arrow.next {
+  right: 10px;
+}
+.carousel-counter {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  z-index: 4;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #10131ec9;
+  color: white;
+  font: 11px/1.5 sans-serif;
+  pointer-events: none;
+}
+.carousel-dots {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 4px;
+  z-index: 5;
+  max-width: 75%;
+  overflow: auto;
+  scrollbar-width: none;
+  padding: 2px 4px;
+  border-radius: 20px;
+  background: #10131e80;
+}
+.carousel-dots button {
+  flex: 0 0 20px;
+  height: 22px;
+  border: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff70 3px, transparent 4px);
+  cursor: pointer;
+  padding: 0;
+}
+.carousel-dots button[aria-pressed="true"] {
+  background: radial-gradient(circle, #fff 4px, transparent 5px);
+}
+.can-carousel :focus-visible {
+  outline: 2px solid #b4aaff;
+  outline-offset: -3px;
+}
+.gallery-img > .can-carousel {
+  height: 100%;
+  border-radius: inherit;
+}
+.gallery-img > .can-carousel .carousel-track {
+  height: 100%;
+  aspect-ratio: auto;
+}
+.gallery-img:has(.can-carousel)::before {
+  pointer-events: none;
+  z-index: 1;
+}
+.gallery-img:has(.can-carousel):hover {
+  transform: none;
+}
+.gallery-img:has(.can-carousel) > .gallery-overlay {
+  pointer-events: none;
+  padding-bottom: 40px;
+  background: linear-gradient(transparent, #000a);
+}
+.gallery-img:has(.can-carousel) > .gallery-overlay a {
+  pointer-events: auto;
+}
+.project-card > .can-carousel {
+  margin: 12px 0;
+}
+.project-card > .can-carousel .carousel-track {
+  aspect-ratio: 16/9;
+}
+.detail-gallery {
+  margin: 24px 0;
+}
+.detail-gallery .carousel-track {
+  aspect-ratio: 4/3;
+  max-height: 70vh;
+}
+.member-bio {
+  white-space: pre-line;
+}
+.admin-gallery-preview {
+  margin-top: 15px;
+}
+.admin-gallery-preview .carousel-track {
+  max-height: 300px;
+}
+.media-reorder {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  padding: 6px;
+}
+.media-reorder button {
+  border: 0;
+  background: none;
+  color: #b9adf7;
+  cursor: pointer;
+}
+.media-reorder button:disabled {
+  opacity: 0.25;
+}
+@media (max-width: 600px) {
+  .carousel-arrow {
+    width: 28px;
+    height: 34px;
+  }
+  .carousel-arrow.prev {
+    left: 6px;
+  }
+  .carousel-arrow.next {
+    right: 6px;
+  }
+  .carousel-counter {
+    font-size: 10px;
+    padding: 3px 7px;
+  }
+  .detail-gallery .carousel-track {
+    aspect-ratio: 1;
+  }
+  .carousel-dots button {
+    flex-basis: 17px;
+  }
+}

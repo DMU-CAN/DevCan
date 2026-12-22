@@ -59,6 +59,7 @@ img {
 .honeypot { position: absolute !important; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
 #applicationStatus { margin: 12px 0; color: var(--text-light); }
 #turnstileWidget { margin-top: 12px; }
+.privacy-consent{display:flex;align-items:flex-start;gap:10px;font-size:.78rem;line-height:1.7;color:var(--text-muted);margin:16px 0}.privacy-consent input{width:auto!important;flex:0 0 auto;margin-top:4px}.recruitment-status{display:inline-block;padding:4px 12px;border:1px solid #8b85ff66;border-radius:20px;color:#c7c0ff;font-size:.8rem;margin:12px 0}.recruitment-status.open{background:#6c63ff33}.recruitment-status.closed{background:#ffffff08;color:#b0b6c4}
 
 
 /* ── COMMON ── */

@@ -1,0 +1,17 @@
+{
+  "id": "jino-dev",
+  "name": "정진오",
+  "photoUrl": "/DevCan/assets/images/Jino.jpg",
+  "role": "general",
+  "roleLabel": "개발부장",
+  "grade": "컴퓨터소프트웨어공학과 3학년",
+  "skills": [
+    "HTML/CSS",
+    "React",
+    "Unity",
+    "Django",
+    "Spring",
+    "Node.js"
+  ],
+  "order": 6
+}

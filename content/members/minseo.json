@@ -1,0 +1,16 @@
+{
+  "id": "minseo",
+  "name": "김민서",
+  "photoUrl": "/DevCan/assets/images/Minseo.jpg",
+  "role": "president",
+  "roleLabel": "회장",
+  "grade": "컴퓨터소프트웨어공학과 3학년",
+  "skills": [
+    "C",
+    "C++",
+    "JAVA",
+    "HTML/CSS",
+    "Unreal Engine 5"
+  ],
+  "order": 1
+}

@@ -11,6 +11,7 @@ media_folder: assets/images
 # Rewritten by build:pages for BASE_PATH; stored paths are normalized at build time.
 public_folder: /DevCan/assets/images
 publish: true
+applications_api: https://devcan-intake.dmu-can-1988.workers.dev
 
 collections:
   - name: activities
@@ -61,5 +62,50 @@ collections:
       - {name: order, label: 표시 순서, widget: number, value_type: int, default: 99}
       - {name: period, label: 기간, widget: string, required: false}
       - {name: thumbnail, label: 썸네일, widget: image, required: false}
+      - name: images
+        label: 추가 사진
+        widget: list
+        required: false
+        field: {name: image, label: 이미지, widget: image}
       - {name: link, label: 프로젝트 링크, widget: string, required: false, pattern: ['^https?://.+$', 'http(s) 주소를 입력하세요.']}
       - {name: body, label: 본문, widget: text, required: false}
+  - name: members
+    label: 임원진 소개
+    identifier_field: name
+    folder: content/members
+    create: true
+    delete: true
+    extension: json
+    format: json
+    summary: '{{name}} · {{roleLabel}}'
+    fields:
+      - {name: name, label: 이름, widget: string}
+      - {name: photoUrl, label: 프로필 사진, widget: image}
+      - {name: role, label: 직책 구분, widget: select, options: [president, vp, general], default: general}
+      - {name: roleLabel, label: 직책명, widget: string}
+      - {name: grade, label: 학년·학과, widget: string}
+      - {name: skills, label: 기술, widget: list, required: false}
+      - {name: bio, label: 소개, widget: text, required: false}
+      - {name: order, label: 표시 순서, widget: number, value_type: int, default: 99}
+  - name: site_settings
+    label: 연락처·SNS
+    folder: content/settings
+    create: false
+    delete: false
+    extension: json
+    format: json
+    fields:
+      - {name: title, widget: hidden, default: '사이트 정보'}
+      - {name: brand_description, label: 동아리 소개 문구, widget: text}
+      - {name: contact_name, label: 연락 담당자, widget: string}
+      - {name: phone, label: 연락처 전화번호, widget: string, required: false}
+      - {name: email, label: 연락 이메일, widget: string, required: false}
+      - {name: room, label: 동아리방 위치, widget: string}
+      - {name: advisor, label: 담당 교수, widget: string}
+      - {name: kakao_label, label: 카카오톡 표시 문구, widget: string, required: false}
+      - {name: kakao_url, label: 카카오톡 링크, widget: string, required: false}
+      - {name: github_url, label: GitHub 링크, widget: string, required: false}
+      - {name: instagram_url, label: Instagram 링크, widget: string, required: false}
+      - {name: discord_url, label: Discord 링크, widget: string, required: false}
+      - {name: copyright, label: 저작권 표시, widget: string}
+      - {name: credit, label: 제작자 표시, widget: string}

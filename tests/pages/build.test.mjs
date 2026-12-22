@@ -44,6 +44,10 @@ test('Pages uses Git JSON, preserves schemas and resolves all detail/media paths
   assert.equal(settings.base, base);
   assert.equal(settings.collections[0].folder, 'content/gallery');
   await access('dist/admin/decap.html');
+  const members=await contentFiles('content/members');assert.equal(data.members.length,members.length);
+  for(const member of data.members)await access('dist/'+member.photoUrl.slice(base.length));
+  assert.equal(data.settings.phone,JSON.parse(await readFile('content/settings/site.json','utf8')).phone);
+  const runtime=JSON.parse(await readFile('dist/content/runtime.json','utf8'));assert.ok(runtime.applicationsApi.startsWith('https://'));
 });
 
 test('CMS image references map to files in the configured media library', async () => {

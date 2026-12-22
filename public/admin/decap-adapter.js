@@ -1,5 +1,10 @@
 // This adapter maps our UI to Decap's exported backend. It contains no GitHub HTTP client.
-export const collectionNames = { gallery: "activities", projects: "portfolio" };
+export const collectionNames = {
+  gallery: "activities",
+  projects: "portfolio",
+  members: "members",
+  settings: "site_settings",
+};
 const authKey = "decap-cms-user";
 
 export function imagePath(value, base) {
@@ -48,11 +53,26 @@ export function formData(collection, values, paths, original = {}) {
       throw new Error(`${field.label}을 선택해주세요.`);
     data[field.name] = value;
   }
-  if (collection.name === "activities") {
+  if (paths.length > 20)
+    throw new Error("사진은 최대 20장까지 추가할 수 있습니다.");
+  if (collection.name === "members") {
+    if (!paths.length) throw new Error("프로필 사진을 추가해주세요.");
+    data.photoUrl = paths[0];
+  } else if (collection.name === "site_settings") {
+    data.title = "사이트 정보";
+    for (const [key, value] of Object.entries(data))
+      if (key.endsWith("_url") && value && !/^https?:\/\//i.test(value))
+        throw new Error("SNS 링크는 https:// 또는 http://로 입력해주세요.");
+    if (data.email && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(data.email))
+      throw new Error("이메일 주소를 확인해주세요.");
+  } else if (collection.name === "activities") {
     if (!paths.length) throw new Error("대표 사진을 추가해주세요.");
     data.thumbnail = data.imageUrl = paths[0];
     data.images = paths.slice(1);
-  } else data.thumbnail = paths[0] || "";
+  } else {
+    data.thumbnail = paths[0] || "";
+    data.images = paths.slice(1);
+  }
   if (data.link) {
     let url;
     try {
@@ -198,6 +218,10 @@ export class DecapAdapter {
   }
   async persist({ section, original, data, uploads = [], remove = false }) {
     const collection = this.collection(section);
+    if (remove && collection.delete === false)
+      throw new Error("이 설정은 삭제할 수 없습니다.");
+    if (!original && collection.create === false)
+      throw new Error("기존 설정을 선택해 수정해주세요.");
     const id = original?.id || crypto.randomUUID();
     if (!/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error("잘못된 글 경로입니다.");
     const path = `${collection.folder}/${id}.json`;

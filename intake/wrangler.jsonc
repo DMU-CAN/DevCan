@@ -1,0 +1,21 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "devcan-intake",
+  "main": "index.js",
+  "compatibility_date": "2026-11-28",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "SITE_ORIGIN": "https://dmu-can.github.io",
+    "GITHUB_REPO": "DMU-CAN/DevCan",
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAG73rOA8P1gmd9hd",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "devcan-applications",
+      "database_id": "b21c70d9-09a6-4aa4-a3ea-17b9fe7cb200",
+      "migrations_dir": "migrations",
+    },
+  ],
+}

@@ -7,6 +7,7 @@
     <meta name="referrer" content="no-referrer" />
     <title>CAN · 콘텐츠 관리</title>
     <link rel="stylesheet" href="app.css" />
+    <link rel="stylesheet" href="../css/carousel.css" />
   </head>
   <body>
     <section class="login" id="loginView">
@@ -51,6 +52,22 @@
           ><button class="nav-item" data-section="projects" type="button">
             <span aria-hidden="true">▱</span>포트폴리오
             <b id="projectsCount">—</b>
+          </button>
+        </nav>
+        <nav class="extra-nav" aria-label="홈페이지와 모집 관리">
+          <button class="nav-item" data-section="members" type="button">
+            <span aria-hidden="true">♧</span>임원진 소개
+            <b id="membersCount">—</b>
+          </button>
+          <button class="nav-item" data-section="settings" type="button">
+            <span aria-hidden="true">⚙</span>연락처·SNS
+          </button>
+          <button class="nav-item" data-section="recruitment" type="button">
+            <span aria-hidden="true">▤</span>모집 안내·상태
+          </button>
+          <button class="nav-item" data-section="applications" type="button">
+            <span aria-hidden="true">▣</span>온라인 지원서
+            <b id="applicationsCount">—</b>
           </button>
         </nav>
         <div class="sidebar-bottom">
@@ -171,6 +188,7 @@
               첫 번째 사진이 목록의 대표 이미지입니다.
             </p>
             <div class="media-grid" id="mediaGrid"></div>
+            <div id="galleryPreview" class="admin-gallery-preview" hidden></div>
           </section>
           <section class="editor-details">
             <div class="fields" id="fields"></div>

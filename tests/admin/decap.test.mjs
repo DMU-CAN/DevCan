@@ -173,7 +173,10 @@ test("UI maps configured fields, synchronizes image aliases and validates unsafe
     imagePath("https://untrusted.test/photo.png", config.base),
   );
   assert.throws(() => imagePath("assets/images/../../secret.png", config.base));
-  assert.equal(imagePath("/DevCan/assets/images/test.png", "/"), "assets/images/test.png");
+  assert.equal(
+    imagePath("/DevCan/assets/images/test.png", "/"),
+    "assets/images/test.png",
+  );
   const projects = config.collections.find((c) => c.name === "portfolio");
   assert.throws(
     () =>
@@ -191,5 +194,76 @@ test("UI maps configured fields, synchronizes image aliases and validates unsafe
         [],
       ),
     /링크/,
+  );
+});
+
+test("portfolio galleries keep every ordered photo; member photos and site settings use their own schemas", async () => {
+  const projects = config.collections.find(
+    (collection) => collection.name === "portfolio",
+  );
+  const post = formData(
+    projects,
+    {
+      title: "Gallery",
+      year: "2026",
+      category: "app",
+      team: "CAN",
+      desc: "Summary",
+      order: "1",
+    },
+    [
+      "/DevCan/assets/images/a.png",
+      "/DevCan/assets/images/b.png",
+      "/DevCan/assets/images/c.png",
+    ],
+  );
+  assert.equal(post.thumbnail, "/DevCan/assets/images/a.png");
+  assert.deepEqual(post.images, [
+    "/DevCan/assets/images/b.png",
+    "/DevCan/assets/images/c.png",
+  ]);
+  const members = config.collections.find(
+    (collection) => collection.name === "members",
+  );
+  const member = formData(
+    members,
+    {
+      name: "김테스트",
+      role: "vp",
+      roleLabel: "부회장",
+      grade: "2학년",
+      skills: "JS, Python",
+      order: "1",
+      bio: "안녕하세요",
+    },
+    ["/DevCan/assets/images/a.png"],
+  );
+  assert.equal(member.photoUrl, "/DevCan/assets/images/a.png");
+  assert.equal(member.name, "김테스트");
+  assert.deepEqual(member.skills, ["JS", "Python"]);
+  assert.ok(!("thumbnail" in member));
+  const settings = config.collections.find(
+    (collection) => collection.name === "site_settings",
+  );
+  const original = JSON.parse(
+    await readFile("content/settings/site.json", "utf8"),
+  );
+  assert.equal(
+    formData(settings, { phone: "010-0000-0000" }, [], original).phone,
+    "010-0000-0000",
+  );
+  assert.throws(
+    () =>
+      formData(settings, { github_url: "javascript:alert(1)" }, [], original),
+    /SNS/,
+  );
+  const { adapter } = fixture();
+  await assert.rejects(
+    adapter.persist({
+      section: "settings",
+      original: { id: "site", raw: "old-data" },
+      remove: true,
+    }),
+    /삭제할 수 없습니다/,
   );
 });

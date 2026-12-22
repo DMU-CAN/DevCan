@@ -2,6 +2,7 @@ import { mkdir, cp, readFile, writeFile, readdir, rm } from 'node:fs/promises';
 import { siteCollections } from '../js/site-data.js';
 import { build } from 'esbuild';
 import { parse } from 'yaml';
+import { carouselMarkup, photoList } from '../js/carousel.js';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 export async function contentFiles(folder) {
@@ -25,8 +26,7 @@ export async function buildPages() {
     }
     return base + path;
   };
-  const page = (title, content) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | CAN</title><link rel="stylesheet" href="${base}css/styles.css"></head><body><main class="container" style="padding:60px 24px"><a href="${base}">← CAN 홈</a><article style="max-width:900px;margin:32px auto"><h1>${escape(title)}</h1>${content}</article></main></body></html>`;
-  const image = (src, title) => src ? `<img src="${escape(src)}" alt="${escape(title)}" style="max-width:100%;height:auto;margin:20px 0" loading="lazy">` : '';
+  const page = (title, content) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | CAN</title><link rel="stylesheet" href="${base}css/styles.css"><link rel="stylesheet" href="${base}css/carousel.css"></head><body><main class="container" style="padding:60px 24px"><a href="${base}">← CAN 홈</a><article style="max-width:900px;margin:32px auto"><h1>${escape(title)}</h1>${content}</article></main><script type="module" src="${base}js/carousel.js"></script></body></html>`;
   const data = structuredClone(siteCollections);
   for (const [folder, route, key] of [['gallery', 'activities', 'gallery'], ['projects', 'portfolio', 'projects']]) {
     data[key] = [];
@@ -50,12 +50,21 @@ export async function buildPages() {
       item.detailUrl = `${base}${route}/${id}/`;
       data[key].push(item);
       await mkdir(`dist/${route}/${id}`, { recursive: true });
-      const detail = `<p>${escape(item.date || item.period || item.year)}</p><p>${escape(item.team)}</p>${image(item.imageUrl || item.thumbnail, item.title)}<p style="white-space:pre-wrap">${escape(item.desc)}</p><p>${escape((item.tags ?? []).join(' · '))}</p><div style="white-space:pre-wrap">${escape(item.body)}</div>${item.images.map(src => image(src, item.title)).join('')}${item.link ? `<p><a href="${escape(item.link)}" rel="noopener noreferrer">프로젝트 방문</a></p>` : ''}`;
+      const detail = `<p>${escape(item.date || item.period || item.year)}</p><p>${escape(item.team)}</p><div class="detail-gallery">${carouselMarkup(photoList(item),item.title)}</div><p style="white-space:pre-wrap">${escape(item.desc)}</p><p>${escape((item.tags ?? []).join(' · '))}</p><div style="white-space:pre-wrap">${escape(item.body)}</div>${item.link ? `<p><a href="${escape(item.link)}" rel="noopener noreferrer">프로젝트 방문</a></p>` : ''}`;
       await writeFile(`dist/${route}/${id}/index.html`, page(item.title, detail));
     }
     await mkdir(`dist/${route}`, { recursive: true });
     await writeFile(`dist/${route}/index.html`, page(key === 'gallery' ? '활동 사진' : '포트폴리오', data[key].length ? data[key].map(item => `<p><a href="${item.detailUrl}">${escape(item.title)}</a></p>`).join('') : '<p>등록된 콘텐츠가 없습니다.</p>'));
   }
+  data.members = [];
+  for (const file of await contentFiles('content/members')) {
+    const member = JSON.parse(await readFile(`content/members/${file}`,'utf8'));
+    if (!member.name || !['president','vp','general'].includes(member.role)) throw new Error(`Invalid member: ${file}`);
+    member.photoUrl = asset(member.photoUrl);
+    await readFile(member.photoUrl.slice(base.length));
+    data.members.push(member);
+  }
+  data.settings = JSON.parse(await readFile('content/settings/site.json','utf8'));
   await mkdir('dist/content', { recursive: true });
   await writeFile('dist/content/site.json', JSON.stringify(data));
   let home = await readFile('index.html', 'utf8');
@@ -72,6 +81,7 @@ export async function buildPages() {
   }
   await writeFile('dist/admin/config.yml', config);
   const settings = { ...parse(config), base };
+  await writeFile('dist/content/runtime.json',JSON.stringify({applicationsApi:settings.applications_api}));
   await writeFile('dist/admin/settings.json', JSON.stringify(settings));
   await build({ entryPoints: ['public/admin/app.js'], outfile: 'dist/admin/app.js', bundle: true, format: 'esm', platform: 'browser', target: ['es2022'], minify: true, define: { 'process.env.NODE_ENV': '"production"' }, alias: { path: 'path-browserify' }, legalComments: 'linked' });
   await writeFile('dist/.nojekyll', '');

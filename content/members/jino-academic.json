@@ -1,0 +1,19 @@
+{
+  "id": "jino-academic",
+  "name": "정진오",
+  "photoUrl": "/DevCan/assets/images/Jino.jpg",
+  "role": "general",
+  "roleLabel": "학술부장",
+  "grade": "컴퓨터소프트웨어공학과 3학년",
+  "skills": [
+    "Python",
+    "TypeScript",
+    "JavaScript",
+    "Kotlin",
+    "C",
+    "C++",
+    "C#",
+    "lua"
+  ],
+  "order": 5
+}

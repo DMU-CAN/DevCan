@@ -1,0 +1,14 @@
+{
+  "id": "donghyuk",
+  "name": "김동혁",
+  "photoUrl": "/DevCan/assets/images/Donghyuk.png",
+  "role": "general",
+  "roleLabel": "총무",
+  "grade": "컴퓨터소프트웨어공학과 3학년",
+  "skills": [
+    "Node.js",
+    "Python",
+    "Backend"
+  ],
+  "order": 3
+}

@@ -16,6 +16,96 @@
   background: var(--bg);
   color: var(--text);
 }
+.extra-nav {
+  margin-top: 8px;
+}
+.panel-mode {
+  display: block;
+}
+.settings-card,
+.recruitment-editor,
+.applications-panel {
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  max-width: 880px;
+}
+.settings-card p {
+  color: var(--muted);
+}
+.recruitment-editor h2,
+.applications-panel h2 {
+  font-size: 19px;
+  margin: 0;
+}
+.recruitment-editor > .button {
+  margin-top: 18px;
+}
+.status-pill {
+  font-size: 11px;
+  color: #b8acff;
+}
+.application-card {
+  padding: 18px 0;
+  border-top: 1px solid var(--line);
+}
+.application-card header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+.application-card h3 {
+  font-size: 14px;
+  margin: 0;
+}
+.application-card small,
+.application-card header > span {
+  font-size: 11px;
+  color: var(--muted);
+}
+.application-card > p {
+  font-size: 12px;
+}
+.application-card summary {
+  font-size: 12px;
+  cursor: pointer;
+  color: #b8acff;
+}
+.application-message {
+  white-space: pre-wrap;
+  font-size: 13px;
+}
+.sidebar {
+  overflow-y: auto;
+}
+.sidebar .logo {
+  margin-bottom: 30px;
+}
+@media (max-width: 720px) {
+  .extra-nav {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+  }
+  .extra-nav .nav-item {
+    font-size: 11px;
+  }
+  .sidebar-bottom {
+    margin-top: 15px;
+  }
+  .recruitment-editor,
+  .applications-panel,
+  .settings-card {
+    padding: 18px;
+  }
+  .application-card header {
+    display: block;
+  }
+  .admin-gallery-preview .carousel-track {
+    max-height: 240px;
+  }
+}
 * {
   box-sizing: border-box;
 }

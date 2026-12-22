@@ -1,5 +1,6 @@
 import { siteCollections } from './site-data.js';
 import { api } from './api.js';
+import { carouselMarkup, photoList, initCarousels } from './carousel.js';
 
 const CMS_COLLECTIONS = ['members', 'activities', 'projects', 'notices', 'gallery'];
 const $ = (selector, root = document) => root.querySelector(selector);
@@ -69,6 +70,7 @@ function renderMembers(items) {
         <h3>${esc(member.name)}</h3>
         <span class="member-role ${member.role === 'president' || member.role === 'vp' ? esc(member.role) : ''}">${esc(member.roleLabel)}</span>
         <p>${esc(member.grade)}</p>
+          ${member.bio ? `<p class="member-bio">${esc(member.bio)}</p>` : ''}
         <div class="member-skills">${(member.skills ?? []).map(skill => `<span>${esc(skill)}</span>`).join('')}</div>
       </div>
     </div>
@@ -105,7 +107,7 @@ function renderProjects(items) {
           <p class="project-team"><i data-lucide="users-2"></i> ${esc(project.team)}</p>
         </div>
       </div>
-      ${project.thumbnail ? `<img class="gallery-photo" style="height:180px" src="${esc(project.thumbnail)}" alt="${esc(project.title)}" loading="lazy" />` : ''}
+      ${carouselMarkup(photoList(project), project.title, true)}
       <p class="project-desc">${esc(project.desc)}</p>
       <ul class="project-tags">${(project.tags ?? []).map(tag => `<li>${esc(tag)}</li>`).join('')}</ul>
     </div>
@@ -141,12 +143,11 @@ function renderGallery(items) {
   root.innerHTML = sortByOrder(items).map(item => `
     <div class="gallery-item ${item.size && item.size !== 'normal' ? esc(item.size) : ''}" data-category="${esc(item.category)}">
       <div class="gallery-img" style="position:relative">
-        <img class="gallery-photo" src="${esc(item.imageUrl)}" alt="${esc(item.title)}" loading="lazy" />
+        ${carouselMarkup(photoList(item), item.title, true)}
         <div class="gallery-overlay">
-          <h4>${esc(item.title)}</h4>
+          <h4>${item.detailUrl ? `<a href="${esc(item.detailUrl)}">${esc(item.title)} ↗</a>` : esc(item.title)}</h4>
           <p>${esc(categoryLabel(item.category))} · ${esc(item.date)}</p>
         </div>
-        ${item.detailUrl ? `<a href="${esc(item.detailUrl)}" aria-label="${esc(item.title)} 상세 보기" style="position:absolute;inset:0;z-index:2"></a>` : ''}
       </div>
     </div>
   `).join('');
@@ -156,12 +157,34 @@ function categoryLabel(category) {
   return ({ news: 'CAN소식', study: '스터디', event: '행사', project: '프로젝트' })[category] ?? category;
 }
 
+function renderSiteSettings(settings) {
+  if (!settings) return;
+  const brand = $('.footer-brand>p');
+  if (brand) { brand.textContent = settings.brand_description; brand.style.whiteSpace = 'pre-line'; }
+  const url = value => { try { const parsed = new URL(value); return ['http:','https:'].includes(parsed.protocol) ? parsed.href : ''; } catch { return ''; } };
+  for (const [name,key] of [['GitHub','github_url'],['Instagram','instagram_url'],['Discord','discord_url']]) {
+    const link = $(`.social-links a[title="${name}"]`);
+    if (link) { const target=url(settings[key]); link.hidden=!target; if(target){link.href=target;link.target='_blank';link.rel='noopener noreferrer';} }
+  }
+  const contacts = $('.footer-contact-info ul');
+  if (contacts) contacts.innerHTML = [
+    ['phone',`${settings.contact_name}${settings.phone?' - '+settings.phone:''}`],
+    ['map-pin',settings.room?`동아리방 위치: ${settings.room}`:''],
+    ['graduation-cap',settings.advisor?`담당교수님: ${settings.advisor}`:''],
+    ['mail',settings.email],['message-circle',settings.kakao_label?`카카오톡: ${settings.kakao_label}`:'']
+  ].filter(([,value])=>value).map(([icon,value])=>`<li><span class="contact-icon"><i data-lucide="${icon}"></i></span><span>${icon==='message-circle'&&url(settings.kakao_url)?`<a href="${esc(url(settings.kakao_url))}" target="_blank" rel="noopener noreferrer">${esc(value)}</a>`:esc(value)}</span></li>`).join('');
+  const copyright = $('.footer-bottom>p'); if(copyright) copyright.textContent=settings.copyright;
+  const credit=$('.footer-made');if(credit)credit.textContent=settings.credit;
+}
+
 function renderCms(data) {
   renderMembers(data.members);
   renderActivities(data.activities);
   renderProjects(data.projects);
   renderNotices(data.notices);
   renderGallery(data.gallery);
+  renderSiteSettings(data.settings);
+  initCarousels();
   if (window.lucide) lucide.createIcons();
   initDynamicBindings();
 }

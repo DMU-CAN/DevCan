@@ -1,0 +1,14 @@
+{
+  "id": "dayeon",
+  "name": "김다연",
+  "photoUrl": "/DevCan/assets/images/Dayeon.jpg",
+  "role": "general",
+  "roleLabel": "홍보부장",
+  "grade": "컴퓨터소프트웨어공학과 2학년",
+  "skills": [
+    "Figma",
+    "HTML/CSS",
+    "JS"
+  ],
+  "order": 4
+}

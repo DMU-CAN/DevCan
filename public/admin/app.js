@@ -1,5 +1,7 @@
 import { createDecap } from "./decap-runtime.js";
 import { formData, imagePath } from "./decap-adapter.js";
+import { photoList, carouselMarkup, initCarousels } from "../../js/carousel.js";
+import { IntakePanel } from "./intake-panel.js";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -23,10 +25,13 @@ const labels = {
   normal: "기본",
   large: "넓게",
   tall: "세로로",
+  president: "회장",
+  vp: "부회장",
+  general: "임원",
 };
 const state = {
   section: "gallery",
-  entries: { gallery: [], projects: [] },
+  entries: { gallery: [], projects: [], members: [], settings: [] },
   media: [],
   editing: null,
   images: [],
@@ -35,6 +40,8 @@ const state = {
   loading: false,
 };
 let cms;
+let intake;
+let previewVersion = 0;
 let toastTimer;
 
 function showError(error) {
@@ -79,14 +86,35 @@ function hydrateImages(root) {
   });
 }
 function render() {
-  const collection = cms.collection(state.section);
+  const remote = ["recruitment", "applications"].includes(state.section);
+  const collection = remote
+    ? {
+        label:
+          state.section === "recruitment" ? "모집 안내·상태" : "온라인 지원서",
+      }
+    : cms.collection(state.section);
   $("#pageTitle").textContent = collection.label;
-  $("#pageDescription").textContent =
-    state.section === "gallery"
-      ? "함께한 순간을 기록하고 공유하세요."
-      : "우리가 만든 결과물을 한곳에 모아보세요.";
+  $("#pageDescription").textContent = {
+    gallery: "함께한 순간을 기록하고 공유하세요.",
+    projects: "우리가 만든 결과물을 한곳에 모아보세요.",
+    members: "CAN을 이끄는 사람들을 소개하세요.",
+    settings: "홈페이지 하단의 연락처와 링크를 관리하세요.",
+    recruitment: "모집 안내와 온라인 접수 상태를 관리하세요.",
+    applications: "접수된 지원서를 관리자 권한으로 확인하세요.",
+  }[state.section];
   $("#newButton").textContent =
-    state.section === "gallery" ? "＋ 사진 추가" : "＋ 프로젝트 추가";
+    state.section === "members"
+      ? "＋ 임원 추가"
+      : state.section === "gallery"
+        ? "＋ 사진 추가"
+        : "＋ 프로젝트 추가";
+  $("#newButton").hidden = remote || collection.create === false;
+  $(".toolbar").hidden = false;
+  $(".search").hidden = remote || state.section === "settings";
+  $("#contentGrid").classList.toggle(
+    "panel-mode",
+    remote || state.section === "settings",
+  );
   $$(".nav-item").forEach((button) => {
     button.classList.toggle("active", button.dataset.section === state.section);
     button.setAttribute(
@@ -96,14 +124,31 @@ function render() {
   });
   $("#galleryCount").textContent = state.entries.gallery.length;
   $("#projectsCount").textContent = state.entries.projects.length;
+  $("#membersCount").textContent = state.entries.members.length;
+  $(".bottom-note").hidden = remote;
+  if (remote) {
+    $("#resultCount").textContent = "";
+    intake.show(state.section);
+    return;
+  }
+  if (state.section === "settings") {
+    $("#resultCount").textContent = "";
+    $("#contentGrid").innerHTML = state.entries.settings
+      .map(
+        (entry) =>
+          `<article class="settings-card"><h2>홈페이지 하단 정보</h2><p>${esc(entry.data.contact_name)} · ${esc(entry.data.phone)}</p><p>${esc(entry.data.room)}</p><p class="field-hint">연락처, 이메일, SNS 주소, 소개 문구, 제작자 표시를 수정할 수 있습니다.</p><button type="button" class="button primary" data-edit="${esc(entry.id)}">정보 수정</button></article>`,
+      )
+      .join("");
+    return;
+  }
   const search = $("#search").value.trim().toLocaleLowerCase();
   const category = $("#categoryFilter").value;
   const all = state.entries[state.section];
   const entries = all
     .filter(
       ({ data }) =>
-        (category === "all" || data.category === category) &&
-        `${data.title} ${(data.tags || []).join(" ")}`
+        (category === "all" || (data.category || data.role) === category) &&
+        `${data.title || data.name} ${(data.tags || data.skills || []).join(" ")}`
           .toLocaleLowerCase()
           .includes(search),
     )
@@ -113,21 +158,29 @@ function render() {
     entries
       .map((entry) => {
         const item = entry.data;
-        const path = item.thumbnail || item.imageUrl;
-        const count =
-          state.section === "gallery" ? 1 + (item.images || []).length : 1;
-        return `<article class="content-card"><button class="card-edit" data-edit="${esc(entry.id)}" type="button" aria-label="${esc(item.title)} 수정"><div class="card-image">${path ? mediaHTML(path, item.title) : '<div class="card-placeholder">&lt;/&gt;<small>썸네일을 추가해보세요</small></div>'}<span class="card-category">${esc(labels[item.category] || item.category)}</span>${path ? `<span class="card-photo-count">${count}장</span>` : ""}</div><div class="card-content"><span class="card-date">${esc(item.date || item.period || item.year)}</span><h2>${esc(item.title)}</h2><p class="card-description">${esc(item.desc || item.team || "함께한 이야기를 남겨보세요.")}</p><div class="card-footer"><span class="card-tags">${esc((item.tags || []).map((tag) => "#" + tag).join(" "))}</span><span>편집하기 ↗</span></div></div></button></article>`;
+        const path = item.thumbnail || item.imageUrl || item.photoUrl;
+        const count = photoList(item).length;
+        const title = item.title || item.name;
+        return `<article class="content-card"><button class="card-edit" data-edit="${esc(entry.id)}" type="button" aria-label="${esc(title)} 수정"><div class="card-image">${path ? mediaHTML(path, title) : '<div class="card-placeholder">&lt;/&gt;<small>썸네일을 추가해보세요</small></div>'}<span class="card-category">${esc(item.roleLabel || labels[item.category] || item.category)}</span>${path ? `<span class="card-photo-count">${count}장</span>` : ""}</div><div class="card-content"><span class="card-date">${esc(item.date || item.period || item.year || item.grade)}</span><h2>${esc(title)}</h2><p class="card-description">${esc(item.bio || item.desc || item.team || "함께한 이야기를 남겨보세요.")}</p><div class="card-footer"><span class="card-tags">${esc((item.tags || item.skills || []).map((tag) => "#" + tag).join(" "))}</span><span>편집하기 ↗</span></div></div></button></article>`;
       })
       .join("") ||
     `<div class="empty-state"><strong>${all.length ? "검색 결과가 없습니다" : "아직 등록된 이야기가 없어요"}</strong><p>${all.length ? "다른 제목이나 태그로 검색해보세요." : "오른쪽 위 추가 버튼으로 첫 이야기를 남겨주세요."}</p></div>`;
   hydrateImages($("#contentGrid"));
 }
 function selectSection(section) {
+  intake?.cancel();
+  $("#saveNotice").hidden = true;
   state.section = section;
   $("#search").value = "";
-  const categories = cms
-    .collection(section)
-    .fields.find((field) => field.name === "category").options;
+  const categories = ["recruitment", "applications"].includes(section)
+    ? []
+    : cms
+        .collection(section)
+        .fields.find(
+          (field) =>
+            field.name === (section === "members" ? "role" : "category"),
+        )?.options || [];
+  $("#categoryFilter").hidden = !categories.length;
   $("#categoryFilter").innerHTML =
     '<option value="all">모든 분류</option>' +
     categories
@@ -139,18 +192,24 @@ function selectSection(section) {
   render();
 }
 async function refresh() {
+  if (["recruitment", "applications"].includes(state.section)) {
+    render();
+    return;
+  }
   if (state.loading) return;
   state.loading = true;
   $("#newButton").disabled = $("#refreshButton").disabled = true;
   $("#contentGrid").innerHTML = '<div class="skeleton"></div>'.repeat(3);
   $("#errorBanner").hidden = true;
   try {
-    const [gallery, projects, media] = await Promise.all([
+    const [gallery, projects, members, settings, media] = await Promise.all([
       cms.entries("gallery"),
       cms.entries("projects"),
+      cms.entries("members"),
+      cms.entries("settings"),
       cms.media(),
     ]);
-    state.entries = { gallery, projects };
+    state.entries = { gallery, projects, members, settings };
     state.media = media;
     render();
   } catch (error) {
@@ -190,10 +249,24 @@ function renderMedia() {
   $("#mediaGrid").innerHTML = state.images
     .map(
       (image, index) =>
-        `<div class="media-item">${image.url ? `<img src="${esc(image.url)}" alt="선택한 사진 ${index + 1}">` : mediaHTML(image.path, `선택한 사진 ${index + 1}`)}<div class="media-item-footer">${index === 0 ? "<span>● 대표 이미지</span>" : `<button type="button" data-cover="${index}">대표로 지정</button>`}<button class="remove" type="button" data-remove="${index}" aria-label="사진 ${index + 1} 제외">×</button></div></div>`,
+        `<div class="media-item">${image.url ? `<img src="${esc(image.url)}" alt="선택한 사진 ${index + 1}">` : mediaHTML(image.path, `선택한 사진 ${index + 1}`)}<div class="media-item-footer">${index === 0 ? "<span>● 대표 이미지</span>" : `<button type="button" data-cover="${index}">대표로 지정</button>`}<button class="remove" type="button" data-remove="${index}" aria-label="사진 ${index + 1} 제외">×</button></div>${state.images.length > 1 ? `<div class="media-reorder"><button type="button" data-move="${index}" data-offset="-1" aria-label="사진 ${index + 1} 앞으로"${index === 0 ? " disabled" : ""}>←</button><span>${index + 1}</span><button type="button" data-move="${index}" data-offset="1" aria-label="사진 ${index + 1} 뒤로"${index === state.images.length - 1 ? " disabled" : ""}>→</button></div>` : ""}</div>`,
     )
     .join("");
   hydrateImages($("#mediaGrid"));
+  const version = ++previewVersion;
+  $("#galleryPreview").hidden = state.images.length < 2;
+  $("#galleryPreview").innerHTML = "";
+  if (state.images.length > 1)
+    Promise.all(state.images.map((image) => image.url || cms.image(image.path)))
+      .then((urls) => {
+        if (version !== previewVersion) return;
+        $("#galleryPreview").innerHTML = carouselMarkup(
+          urls,
+          "첨부 사진 미리보기",
+        );
+        initCarousels($("#galleryPreview"));
+      })
+      .catch(() => {});
 }
 function openEditor(id) {
   if (state.busy || state.loading) return;
@@ -201,46 +274,63 @@ function openEditor(id) {
     ? state.entries[state.section].find((entry) => entry.id === id)
     : null;
   const collection = cms.collection(state.section);
+  const member = state.section === "members";
+  const settings = state.section === "settings";
   const data = state.editing?.data || {
     date: new Date().toISOString().slice(0, 10).replaceAll("-", "."),
     year: String(new Date().getFullYear()),
   };
   state.dirty = false;
   $("#editorError").textContent = "";
-  $("#editorTitle").textContent = state.editing ? "글 수정" : "글쓰기";
+  $("#editorTitle").textContent = settings
+    ? "연락처·SNS 수정"
+    : member
+      ? "임원진 소개"
+      : state.editing
+        ? "글 수정"
+        : "글쓰기";
   $("#editorEyebrow").textContent = collection.label;
   $("#saveButton").textContent = state.editing ? "수정 완료" : "등록하기";
-  $("#deleteButton").hidden = !state.editing;
+  $("#deleteButton").hidden = !state.editing || collection.delete === false;
   $("#previewLink").hidden = !state.editing;
   if (state.editing)
-    $("#previewLink").href =
-      `${cms.config.base}${state.section === "gallery" ? "activities" : "portfolio"}/${state.editing.id}/`;
-  $("#mediaTitle").textContent =
-    state.section === "gallery" ? "첨부 사진" : "대표 사진";
-  $("#mediaHint").textContent =
-    state.section === "gallery"
-      ? "첫 번째 사진이 목록의 대표 이미지입니다. 최대 20장까지 추가할 수 있어요."
-      : "프로젝트를 보여줄 대표 이미지 한 장을 선택해주세요.";
-  $("#fileInput").multiple = state.section === "gallery";
-  const images =
-    state.section === "gallery"
-      ? [data.thumbnail || data.imageUrl, ...(data.images || [])]
-      : [data.thumbnail];
+    $("#previewLink").href = member
+      ? `${cms.config.base}#members`
+      : settings
+        ? `${cms.config.base}#contact`
+        : `${cms.config.base}${state.section === "gallery" ? "activities" : "portfolio"}/${state.editing.id}/`;
+  $(".editor-media").hidden = settings;
+  $(".writing-toolbar").hidden = settings;
+  $("#mediaTitle").textContent = member ? "프로필 사진" : "첨부 사진";
+  $("#mediaHint").textContent = member
+    ? "소개에 표시할 프로필 사진 한 장을 선택해주세요."
+    : "첫 사진이 대표 이미지입니다. 여러 장을 좌우로 넘겨볼 수 있습니다. 최대 20장까지 첨부하고 화살표로 순서를 바꿀 수 있어요.";
+  $("#fileInput").multiple = !member;
+  const images = settings ? [] : photoList(data);
   state.images = images.filter(Boolean).map((path) => ({ path }));
-  const bodyName = state.section === "gallery" ? "desc" : "body";
+  const bodyName = member
+    ? "bio"
+    : state.section === "gallery"
+      ? "desc"
+      : "body";
   const content =
     data[bodyName] || (state.section === "projects" ? data.desc : "") || "";
-  $("#writingFields").innerHTML =
-    `<label class="write-title"><span class="sr-only">제목</span><input name="title" aria-label="제목" placeholder="제목을 입력해주세요" value="${esc(data.title || "")}" required maxlength="200"></label><label class="write-body"><span class="sr-only">본문</span><textarea name="${bodyName}" aria-label="본문" placeholder="공유하고 싶은 이야기를 자유롭게 적어주세요."${state.section === "projects" ? " required" : ""}>${esc(content)}</textarea></label>`;
+  const titleName = member ? "name" : "title";
+  $("#writingFields").innerHTML = settings
+    ? '<p class="field-hint">홈페이지 하단 정보를 입력하세요. 사용하지 않는 SNS 링크는 비워두면 숨겨집니다.</p>'
+    : `<label class="write-title"><span class="sr-only">${member ? "이름" : "제목"}</span><input name="${titleName}" aria-label="${member ? "이름" : "제목"}" placeholder="${member ? "이름" : "제목"}을 입력해주세요" value="${esc(data[titleName] || "")}" required maxlength="200"></label><label class="write-body"><span class="sr-only">${member ? "소개" : "본문"}</span><textarea name="${bodyName}" aria-label="${member ? "소개" : "본문"}" placeholder="${member ? "간단한 소개를 적어주세요." : "공유하고 싶은 이야기를 자유롭게 적어주세요."}"${state.section === "projects" ? " required" : ""}>${esc(content)}</textarea></label>`;
   $("#characterCount").textContent = `${content.length.toLocaleString()}자`;
-  const mainFields =
-    state.section === "gallery"
-      ? ["category", "date", "tags"]
-      : ["category", "year", "period", "team", "link", "tags"];
+  const mainFields = settings
+    ? collection.fields.map((field) => field.name)
+    : member
+      ? ["role", "roleLabel", "grade", "skills"]
+      : state.section === "gallery"
+        ? ["category", "date", "tags"]
+        : ["category", "year", "period", "team", "link", "tags"];
   const fields = collection.fields.filter(
     (field) =>
       !["hidden", "image"].includes(field.widget) &&
-      !["images", "icon", "title", bodyName].includes(field.name),
+      !["images", "icon", titleName, bodyName].includes(field.name),
   );
   $("#fields").innerHTML = fields
     .filter((field) => mainFields.includes(field.name))
@@ -262,6 +352,7 @@ function openEditor(id) {
     )
     .join("");
   $(".extra-settings").open = false;
+  $(".extra-settings").hidden = settings;
   renderMedia();
   $("#editor").showModal();
 }
@@ -309,7 +400,7 @@ async function addFiles(files) {
   const selected = [...files];
   if (!selected.length) return;
   if (
-    state.section === "gallery" &&
+    state.section !== "members" &&
     state.images.length + selected.length > 20
   ) {
     $("#editorError").textContent = "사진은 최대 20장까지 추가할 수 있습니다.";
@@ -319,9 +410,9 @@ async function addFiles(files) {
   $("#editorError").textContent = "";
   try {
     const prepared = [];
-    for (const original of state.section === "gallery"
-      ? selected
-      : selected.slice(0, 1)) {
+    for (const original of state.section === "members"
+      ? selected.slice(0, 1)
+      : selected) {
       const file = await compress(original);
       prepared.push({
         path: `${cms.config.base}${cms.config.media_folder}/${file.name}`,
@@ -329,7 +420,7 @@ async function addFiles(files) {
         url: URL.createObjectURL(file),
       });
     }
-    if (state.section === "projects") {
+    if (state.section === "members") {
       for (const old of state.images)
         if (old.file) URL.revokeObjectURL(old.url);
       state.images = prepared;
@@ -359,7 +450,7 @@ function useLibrary(index) {
   const file = state.media[index];
   if (!file || state.busy) return;
   const path = cms.config.base + imagePath(file.path, cms.config.base);
-  if (state.section === "projects") {
+  if (state.section === "members") {
     for (const old of state.images) if (old.file) URL.revokeObjectURL(old.url);
     state.images = [{ path }];
   } else if (!state.images.some((image) => image.path === path)) {
@@ -429,7 +520,7 @@ async function removeEntry() {
     state.busy ||
     !state.editing ||
     !confirm(
-      `“${state.editing.data.title}” 글을 삭제할까요? 다른 글에서도 사용할 수 있는 사진 원본은 유지됩니다.`,
+      `“${state.editing.data.title || state.editing.data.name}” 항목을 삭제할까요? 다른 글에서도 사용할 수 있는 사진 원본은 유지됩니다.`,
     )
   )
     return;
@@ -479,7 +570,7 @@ function bind() {
     state.dirty = true;
     const body = $("#writingFields textarea");
     $("#characterCount").textContent =
-      `${body.value.length.toLocaleString()}자`;
+      `${(body?.value.length || 0).toLocaleString()}자`;
   };
   $("#editorForm").onsubmit = save;
   $("#deleteButton").onclick = removeEntry;
@@ -502,6 +593,15 @@ function bind() {
     if (state.busy) return;
     const cover = event.target.closest("[data-cover]");
     const remove = event.target.closest("[data-remove]");
+    const move = event.target.closest("[data-move]");
+    if (move) {
+      const from = Number(move.dataset.move),
+        to = from + Number(move.dataset.offset);
+      if (to >= 0 && to < state.images.length) {
+        const [image] = state.images.splice(from, 1);
+        state.images.splice(to, 0, image);
+      }
+    }
     if (cover) {
       const [image] = state.images.splice(Number(cover.dataset.cover), 1);
       state.images.unshift(image);
@@ -510,7 +610,7 @@ function bind() {
       const [image] = state.images.splice(Number(remove.dataset.remove), 1);
       if (image.file) URL.revokeObjectURL(image.url);
     }
-    if (cover || remove) {
+    if (cover || remove || move) {
       state.dirty = true;
       renderMedia();
     }
@@ -572,6 +672,11 @@ async function boot() {
     const response = await fetch("settings.json", { cache: "no-store" });
     if (!response.ok) throw new Error("관리자 설정을 불러오지 못했습니다.");
     cms = createDecap(await response.json());
+    intake = new IntakePanel(
+      cms.config,
+      () => cms.backend.getToken(),
+      showError,
+    );
     bind();
     $("#actionsLink").href =
       `https://github.com/${cms.config.backend.repo}/actions`;
