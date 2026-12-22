@@ -1,6 +1,6 @@
 {
   "id": "blackboard",
-  "imageUrl": "assets/images/int.jpg",
+  "imageUrl": "/DevCan/assets/images/int.jpg",
   "size": "normal",
   "category": "news",
   "title": "칠판에 누가 그렸냐",

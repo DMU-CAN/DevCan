@@ -1,6 +1,6 @@
 {
   "id": "snacks-arrived",
-  "imageUrl": "assets/images/sn1.jpg",
+  "imageUrl": "/DevCan/assets/images/sn1.jpg",
   "size": "normal",
   "category": "study",
   "title": "주문한 과자들 도착했습니다!!!!!!!!!!!!",

@@ -62,7 +62,7 @@ export async function buildPages() {
   admin = admin.replace('<script type="module" src="js/admin.js"></script>', '');
   await writeFile('dist/admin.html', admin);
   let config = await readFile('public/admin/config.yml', 'utf8');
-  config = config.replace('public_folder: /DevCan/assets/uploads', `public_folder: ${base}assets/uploads`);
+  config = config.replace('public_folder: /DevCan/assets/images', `public_folder: ${base}assets/images`);
   if (process.env.DECAP_OAUTH_URL) {
     const url = new URL(process.env.DECAP_OAUTH_URL);
     if (url.protocol !== 'https:' || url.pathname !== '/' || url.search || url.hash) throw new Error('DECAP_OAUTH_URL must be an HTTPS origin');

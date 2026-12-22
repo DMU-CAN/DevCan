@@ -7,9 +7,9 @@ backend:
   base_url: https://devcan-cms-oauth.dmu-can-1988.workers.dev
   auth_endpoint: auth
 
-media_folder: assets/uploads
+media_folder: assets/images
 # Rewritten by build:pages for BASE_PATH; stored paths are normalized at build time.
-public_folder: /DevCan/assets/uploads
+public_folder: /DevCan/assets/images
 publish: true
 
 collections:

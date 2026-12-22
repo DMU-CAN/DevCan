@@ -31,6 +31,23 @@ test('Pages uses Git JSON, preserves schemas and resolves all detail/media paths
   assert.ok(config.includes('branch: main'));
   assert.ok(config.includes(`base_url: ${process.env.DECAP_OAUTH_URL || 'https://devcan-cms-oauth.dmu-can-1988.workers.dev'}`));
   assert.ok(!config.includes('netlify'));
-  assert.ok(config.includes(`public_folder: ${base}assets/uploads`));
+  assert.ok(config.includes('media_folder: assets/images'));
+  assert.ok(config.includes(`public_folder: ${base}assets/images`));
   await access('dist/admin/index.html');
+});
+
+test('CMS image references map to files in the configured media library', async () => {
+  const config = await readFile('public/admin/config.yml', 'utf8');
+  const mediaFolder = config.match(/^media_folder: (.+)$/m)[1].trim();
+  const publicFolder = config.match(/^public_folder: (.+)$/m)[1].trim();
+  const files = (await readdir('content/gallery')).filter(file => file.endsWith('.json'));
+  for (const file of files) {
+    const item = JSON.parse(await readFile(`content/gallery/${file}`, 'utf8'));
+    for (const image of [item.imageUrl, ...(item.images ?? [])].filter(Boolean)) {
+      assert.ok(image.startsWith(publicFolder + '/'), `${file}: image must use the CMS public path`);
+      const repoPath = mediaFolder + image.slice(publicFolder.length);
+      await access(repoPath);
+      assert.equal(new URL(image, 'https://dmu-can.github.io/DevCan/admin/').pathname, image);
+    }
+  }
 });
