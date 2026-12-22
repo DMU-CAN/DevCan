@@ -2,9 +2,12 @@
   "id": "snacks-arrived",
   "imageUrl": "/DevCan/assets/images/sn1.jpg",
   "size": "normal",
-  "category": "study",
+  "category": "news",
   "title": "주문한 과자들 도착했습니다!!!!!!!!!!!!",
   "date": "2025.05",
   "order": 7,
-  "thumbnail": "/DevCan/assets/images/sn1.jpg"
+  "thumbnail": "/DevCan/assets/images/sn1.jpg",
+  "desc": "",
+  "tags": [],
+  "images": []
 }
