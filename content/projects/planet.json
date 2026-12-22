@@ -1,0 +1,21 @@
+{
+  "badge": "앱/웹",
+  "thumbnail": "/DevCan/assets/images/snow-planet.png",
+  "order": 99,
+  "desc": "CAN 인원으로 구성된 TeamUNIVERS의 3D 웹 게임 프로젝트",
+  "subtitle": "",
+  "title": "Planet",
+  "tags": [
+    "r3f",
+    "nodejs",
+    "spring",
+    "firebase",
+    "java",
+    "react"
+  ],
+  "icon": "code-2",
+  "link": "https://planet-87l.pages.dev/",
+  "year": "2026",
+  "team": "정진오, 나민혁, 김동혁, 김민서",
+  "category": "game"
+}
