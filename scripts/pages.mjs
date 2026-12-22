@@ -3,11 +3,22 @@ import { siteCollections } from '../js/site-data.js';
 import { build } from 'esbuild';
 import { parse } from 'yaml';
 import { carouselMarkup, photoList } from '../js/carousel.js';
+import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 export async function contentFiles(folder) {
   try { return (await readdir(folder)).filter(file => file.endsWith('.json')).sort(); }
   catch (error) { if (error.code === 'ENOENT') return []; throw error; }
+}
+async function versionAssets(html, directory) {
+  const references = [...html.matchAll(/(?:src|href)="((?:\.\.\/)?(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.(?:js|css))"/g)];
+  const versions = await Promise.all(references.map(async ([, file]) => {
+    const bytes = await readFile(resolve(directory, file));
+    return [file, createHash('sha256').update(bytes).digest('hex').slice(0,12)];
+  }));
+  for (const [file, version] of versions) html = html.replaceAll(`="${file}"`, `="${file}?v=${version}"`);
+  return html;
 }
 export async function buildPages() {
   const rawBase = process.env.BASE_PATH ?? '/DevCan/';
@@ -84,6 +95,9 @@ export async function buildPages() {
   await writeFile('dist/content/runtime.json',JSON.stringify({applicationsApi:settings.applications_api}));
   await writeFile('dist/admin/settings.json', JSON.stringify(settings));
   await build({ entryPoints: ['public/admin/app.js'], outfile: 'dist/admin/app.js', bundle: true, format: 'esm', platform: 'browser', target: ['es2022'], minify: true, define: { 'process.env.NODE_ENV': '"production"' }, alias: { path: 'path-browserify' }, legalComments: 'linked' });
+  for (const [file, directory] of [['dist/index.html','dist'],['dist/admin/index.html','dist/admin'],['dist/admin/decap.html','dist/admin']]) {
+    await writeFile(file, await versionAssets(await readFile(file,'utf8'),directory));
+  }
   await writeFile('dist/.nojekyll', '');
   console.log(`GitHub Pages built in dist/ (base ${base}, branch main)`);
 }

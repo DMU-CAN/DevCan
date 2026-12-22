@@ -37,7 +37,8 @@ test('Pages uses Git JSON, preserves schemas and resolves all detail/media paths
   assert.ok(config.includes(`public_folder: ${base}assets/images`));
   await access('dist/admin/index.html');
   const app = await readFile('dist/admin/index.html', 'utf8');
-  assert.ok(app.includes('src="app.js"'));
+  assert.match(app, /src="app\.js\?v=[a-f0-9]{12}"/);
+  assert.match(home, /src="js\/pages-form\.js\?v=[a-f0-9]{12}"/);
   assert.ok(!app.includes('unpkg.com'));
   const settings = JSON.parse(await readFile('dist/admin/settings.json', 'utf8'));
   assert.equal(settings.backend.name, 'github');

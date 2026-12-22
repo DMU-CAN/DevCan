@@ -42,7 +42,7 @@ window.showToast = showToast;
 
 async function loadCmsData() {
   if (document.documentElement.dataset.contentSource === 'git') {
-    const response = await fetch('content/site.json');
+    const response = await fetch('content/site.json', { cache: 'no-store' });
     if (!response.ok) throw new Error('콘텐츠를 불러오지 못했습니다.');
     return response.json();
   }
