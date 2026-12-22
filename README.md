@@ -129,7 +129,7 @@ R2는 무료 제공량이 있는 종량제입니다. 사진 용량 제한은 저
 ### 경로와 데이터
 
 - 기본 Pages 주소: `https://dmu-can.github.io/DevCan/`.
-- 기존 디자인의 관리자 진입: `/DevCan/admin.html` → GitHub 편집기 `/DevCan/admin/`. `/DevCan/admin`도 Pages의 디렉터리 리다이렉트로 연결됩니다.
+- 별도 관리자 UI: `/DevCan/admin/`. `/DevCan/admin.html`은 이 화면으로 이동합니다. Decap 기본 화면은 `/DevCan/admin/decap.html`에서 추가 도구로 사용할 수 있습니다.
 - 설정 원본: `public/admin/config.yml`; Pages 산출물: `dist/admin/config.yml`.
 - CMS `activities` → `content/gallery/*.json` → 기존 `galleryGrid`.
 - CMS `portfolio` → `content/projects/*.json` → 기존 `projectsGrid`.
@@ -141,6 +141,27 @@ R2는 무료 제공량이 있는 종량제입니다. 사진 용량 제한은 저
 - 커스텀 도메인에서는 GitHub Actions 변수 `PAGES_BASE_PATH=/`로 설정하세요. 기본 프로젝트 배포에서는 `/DevCan/`입니다. 경로 변경 시 JSON 이미지 경로는 자동 정규화됩니다(기본 `/DevCan/` 및 저장소 상대 `assets/` 지원). 다른 사용자 정의 base 사이에서 이전할 때는 저장된 이미지 접두사도 수정하세요.
 - 임원진·주요 활동 소개·공지는 기존 정적 데이터를 사용합니다. D1/R2의 실제 운영 데이터는 자동 이관되지 않으므로 필요한 사진을 저장소로 복사하고 JSON을 준비하세요. 개인정보가 포함된 지원서는 공개 저장소에 옮기지 마세요.
 - GitHub Pages에는 지원서 API가 없으므로 접수 버튼을 비활성화하고 안내합니다. 기존 Cloudflare 빌드에서는 접수가 유지됩니다.
+
+### 별도 관리자 UI와 Decap 기능 연결
+
+`public/admin/index.html`, `app.css`, `app.js`가 화면을 담당합니다. `decap-runtime.js`가 설치된 Decap 모듈을 만들고 `decap-adapter.js`가 화면 동작을 연결합니다. GitHub API 클라이언트와 OAuth 흐름을 별도로 구현하지 않습니다.
+
+| 관리자 UI | 재사용하는 Decap 기능 |
+| --- | --- |
+| GitHub 로그인 | `decap-cms-lib-auth`의 `NetlifyAuthenticator` → 기존 Cloudflare 프록시, `GitHubBackend.authenticate` |
+| 기존 로그인 복원·로그아웃 | `GitHubBackend.restoreUser` / `logout`, Decap의 기존 `decap-cms-user` 세션 형식 |
+| 사진·프로젝트 목록 | `GitHubBackend.allEntriesByFolder` |
+| 미디어 선택·미리보기 | `GitHubBackend.getMedia` / `getMediaFile` |
+| 글과 새 사진 저장 | `GitHubBackend.persistEntry`에 JSON과 이미지 자산을 함께 전달 |
+| 글 삭제 | `GitHubBackend.deleteFiles`에 해당 JSON 경로만 전달 |
+
+- 컬렉션과 필드는 기존 `config.yml` 하나로 관리합니다. 빌드가 같은 설정에서 `settings.json`과 브라우저용 JS 번들을 생성합니다. Secret은 포함하지 않습니다.
+- Decap GitHub 백엔드 `3.10.0`, 인증 모듈 `3.4.0`을 고정했습니다. 기본 UI 전체를 대체하는 별도 UI이므로 버전 업데이트 시 어댑터 테스트와 실제 브라우저 연동을 확인하세요.
+- 목록은 썸네일 카드·검색·분류를 제공합니다. 편집은 커뮤니티 글쓰기처럼 제목 → 본문 → 사진 첨부 → 등록 순서이며, 표시 순서·카드 크기 등은 추가 설정에 접어둡니다. 프로젝트 요약을 비우면 본문에서 자동 생성합니다. 기존 사진 선택, 드래그 업로드, 대표 사진 변경, 이미지 제외, 추가·수정·삭제를 지원합니다. 사진 업로드는 브라우저에서 최대 1920px WebP로 압축하며 파일당 2MiB, 활동 사진은 최대 20장입니다.
+- 사진은 저장 전까지 업로드하지 않고, 저장 시 Decap이 글과 새 사진을 한 커밋으로 처리합니다. 글 삭제나 사진 제외 시 공유될 수 있는 사진 원본은 저장소에 유지합니다.
+- 편집 중 같은 글의 원본이 바뀌면 저장·삭제를 중단하고 새로고침을 안내합니다. 이후에 발생한 동시 커밋 충돌도 Decap의 일반 브랜치 갱신 정책을 따르며 강제로 덮어쓰지 않습니다.
+- 로그인 정보는 Decap 기본 화면과 동일하게 브라우저 localStorage에 보관합니다. 공용 PC에서는 로그아웃하세요. 화면은 설치된 Decap 라이브러리를 정적 번들로 제공하며 기본 관리자 화면에는 외부 CDN 스크립트를 로드하지 않습니다.
+- 포트폴리오 `icon` 등 기존 필드는 설정의 기본값 또는 기존 글의 값을 보존합니다. 새 화면에서 불러온 알 수 없는 추가 필드도 저장 시 보존합니다.
 
 ### 인증: 별도 Cloudflare OAuth Worker
 
@@ -171,6 +192,7 @@ R2는 무료 제공량이 있는 종량제입니다. 사진 용량 제한은 저
 ```sh
 npm ci
 npm run build:pages
+npm run test:admin
 node --test tests/pages/build.test.mjs
 ```
 

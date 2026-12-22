@@ -1,14 +1,225 @@
 <!doctype html>
 <html lang="ko">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex">
-  <title>CAN 콘텐츠 편집</title>
-</head>
-<body>
-  <script>window.CMS_MANUAL_INIT = true;</script>
-  <script src="https://unpkg.com/decap-cms@3.10.0/dist/decap-cms.js"></script>
-  <script src="cms.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <title>CAN · 콘텐츠 관리</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <section class="login" id="loginView">
+      <div class="login-art">
+        <a class="logo" href="../">&lt;CAN/&gt;<span>CONTENT STUDIO</span></a>
+        <div>
+          <span class="eyebrow">OUR STORIES, TOGETHER.</span>
+          <h1>함께 만든 순간을,<br /><em>더 많은 사람에게.</em></h1>
+          <p>
+            사진 한 장부터 프로젝트의 마지막 기록까지.<br />CAN의 이야기를
+            채워주세요.
+          </p>
+        </div>
+        <span class="login-foot">Computer Algorithm Network</span>
+      </div>
+      <div class="login-panel">
+        <div class="login-box">
+          <span class="eyebrow">WELCOME BACK</span>
+          <h2>콘텐츠 관리</h2>
+          <p>
+            GitHub 계정으로 로그인해<br />활동 사진과 포트폴리오를 관리하세요.
+          </p>
+          <button class="button primary wide" id="loginButton" type="button">
+            GitHub로 로그인 <span aria-hidden="true">↗</span>
+          </button>
+          <p class="login-note">
+            저장소에 쓰기 권한이 있는 계정만 사용할 수 있습니다.
+          </p>
+          <p id="loginError" class="error" role="alert"></p>
+          <a class="text-link" href="../">← 홈페이지로 돌아가기</a>
+        </div>
+      </div>
+    </section>
+    <div class="workspace" id="workspace" hidden>
+      <aside class="sidebar">
+        <a class="logo" href="../">&lt;CAN/&gt;<span>CONTENT STUDIO</span></a
+        ><span class="nav-label">콘텐츠</span>
+        <nav aria-label="콘텐츠 종류">
+          <button class="nav-item active" data-section="gallery" type="button">
+            <span aria-hidden="true">▧</span>활동 사진
+            <b id="galleryCount">—</b></button
+          ><button class="nav-item" data-section="projects" type="button">
+            <span aria-hidden="true">▱</span>포트폴리오
+            <b id="projectsCount">—</b>
+          </button>
+        </nav>
+        <div class="sidebar-bottom">
+          <a href="../" target="_blank" rel="noopener"
+            >홈페이지 보기 <span aria-hidden="true">↗</span></a
+          ><a
+            id="actionsLink"
+            href="https://github.com/DMU-CAN/DevCan/actions"
+            target="_blank"
+            rel="noopener"
+            >배포 내역 <span aria-hidden="true">↗</span></a
+          >
+          <details>
+            <summary>추가 도구</summary>
+            <button class="plain" id="exportButton" type="button">
+              콘텐츠 JSON 내보내기</button
+            ><a href="decap.html">Decap 고급 편집기</a>
+          </details>
+          <div class="profile">
+            <span class="profile-dot" aria-hidden="true"></span>
+            <div><strong id="identity"></strong><span>콘텐츠 관리자</span></div>
+            <button class="plain" id="logoutButton" type="button">
+              로그아웃
+            </button>
+          </div>
+        </div>
+      </aside>
+      <main class="main">
+        <header class="page-header">
+          <div>
+            <span class="eyebrow">CAN / CONTENT</span>
+            <h1 id="pageTitle">활동 사진</h1>
+            <p id="pageDescription">함께한 순간을 기록하고 공유하세요.</p>
+          </div>
+          <button class="button primary" id="newButton" type="button">
+            ＋ 사진 추가
+          </button>
+        </header>
+        <div class="notice" id="saveNotice" role="status" hidden></div>
+        <div class="error-banner" id="errorBanner" role="alert" hidden>
+          <p id="errorText"></p>
+          <a
+            href="https://github.com/organizations/DMU-CAN/settings/oauth_application_policy"
+            target="_blank"
+            rel="noopener"
+            >조직 앱 승인 설정 ↗</a
+          >
+        </div>
+        <section class="toolbar" aria-label="목록 도구">
+          <label class="search"
+            ><span aria-hidden="true">⌕</span
+            ><input
+              id="search"
+              type="search"
+              aria-label="제목 또는 태그 검색"
+              placeholder="제목이나 태그로 검색" /></label
+          ><select id="categoryFilter" aria-label="분류 필터">
+            <option value="all">모든 분류</option></select
+          ><button class="button subtle" id="refreshButton" type="button">
+            ↻ 새로고침</button
+          ><span
+            class="result-count"
+            id="resultCount"
+            aria-live="polite"
+          ></span>
+        </section>
+        <div class="content-grid" id="contentGrid" aria-live="polite"></div>
+        <p class="bottom-note">
+          변경 내용은 저장 후 홈페이지에 자동 반영됩니다. 배포까지 잠시 걸릴 수
+          있어요.
+        </p>
+      </main>
+    </div>
+    <dialog class="editor" id="editor" aria-labelledby="editorTitle">
+      <form id="editorForm">
+        <header class="editor-header">
+          <div>
+            <span class="eyebrow" id="editorEyebrow">NEW STORY</span>
+            <h2 id="editorTitle">활동 사진 추가</h2>
+          </div>
+          <button
+            class="icon-button"
+            id="closeEditor"
+            type="button"
+            aria-label="편집 닫기"
+          >
+            ✕
+          </button>
+        </header>
+        <div class="editor-body">
+          <section class="editor-writing" aria-label="글 작성">
+            <div id="writingFields"></div>
+            <div class="writing-toolbar">
+              <button class="button subtle" id="insertPhotos" type="button">
+                ▧ 사진 첨부</button
+              ><span id="characterCount">0자</span>
+            </div>
+          </section>
+          <section class="editor-media" aria-label="첨부 사진">
+            <div class="section-heading">
+              <h3 id="mediaTitle">첨부 사진</h3>
+              <span id="mediaCount">0장</span>
+            </div>
+            <div class="dropzone" id="dropzone">
+              <strong>사진을 여기에 끌어 놓거나</strong
+              ><label class="button subtle file-button"
+                >파일 선택<input
+                  id="fileInput"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  multiple /></label
+              ><button class="text-link" id="libraryButton" type="button">
+                기존 사진에서 선택
+              </button>
+              <p>JPG · PNG · WebP / 최대 20MB</p>
+            </div>
+            <p class="field-hint" id="mediaHint">
+              첫 번째 사진이 목록의 대표 이미지입니다.
+            </p>
+            <div class="media-grid" id="mediaGrid"></div>
+          </section>
+          <section class="editor-details">
+            <div class="fields" id="fields"></div>
+            <details class="extra-settings">
+              <summary>추가 설정</summary>
+              <div class="fields" id="extraFields"></div>
+            </details>
+          </section>
+        </div>
+        <p class="editor-error error" id="editorError" role="alert"></p>
+        <footer class="editor-footer">
+          <button class="button danger" id="deleteButton" type="button" hidden>
+            글 삭제</button
+          ><a
+            class="text-link"
+            id="previewLink"
+            target="_blank"
+            rel="noopener"
+            hidden
+            >홈페이지에서 보기 ↗</a
+          >
+          <div class="footer-right">
+            <button class="button subtle" id="cancelEditor" type="button">
+              취소</button
+            ><button class="button primary" id="saveButton" type="submit">
+              저장하기
+            </button>
+          </div>
+        </footer>
+      </form>
+    </dialog>
+    <dialog class="library" id="library" aria-labelledby="libraryTitle">
+      <header class="editor-header">
+        <div>
+          <span class="eyebrow">MEDIA LIBRARY</span>
+          <h2 id="libraryTitle">기존 사진 선택</h2>
+        </div>
+        <button
+          class="icon-button"
+          id="closeLibrary"
+          type="button"
+          aria-label="사진 선택 닫기"
+        >
+          ✕
+        </button>
+      </header>
+      <div class="library-grid" id="libraryGrid"></div>
+    </dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <script type="module" src="app.js"></script>
+  </body>
 </html>

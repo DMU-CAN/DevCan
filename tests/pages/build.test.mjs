@@ -35,6 +35,14 @@ test('Pages uses Git JSON, preserves schemas and resolves all detail/media paths
   assert.ok(config.includes('media_folder: assets/images'));
   assert.ok(config.includes(`public_folder: ${base}assets/images`));
   await access('dist/admin/index.html');
+  const app = await readFile('dist/admin/index.html', 'utf8');
+  assert.ok(app.includes('src="app.js"'));
+  assert.ok(!app.includes('unpkg.com'));
+  const settings = JSON.parse(await readFile('dist/admin/settings.json', 'utf8'));
+  assert.equal(settings.backend.name, 'github');
+  assert.equal(settings.base, base);
+  assert.equal(settings.collections[0].folder, 'content/gallery');
+  await access('dist/admin/decap.html');
 });
 
 test('CMS image references map to files in the configured media library', async () => {

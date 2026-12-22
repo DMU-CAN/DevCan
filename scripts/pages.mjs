@@ -1,5 +1,7 @@
 import { mkdir, cp, readFile, writeFile, readdir, rm } from 'node:fs/promises';
 import { siteCollections } from '../js/site-data.js';
+import { build } from 'esbuild';
+import { parse } from 'yaml';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 export async function buildPages() {
@@ -56,11 +58,7 @@ export async function buildPages() {
   home = home.replace('<html lang="ko">', '<html lang="ko" data-content-source="git">');
   home = home.replace('<script type="module" src="js/application-form.js"></script>', '<script type="module" src="js/pages-form.js"></script>');
   await writeFile('dist/index.html', home);
-  let admin = await readFile('admin.html', 'utf8');
-  admin = admin.replace('허용된 Google 계정으로 로그인해주세요.', 'GitHub 계정으로 활동 사진과 포트폴리오를 관리합니다. 저장하면 main 브랜치에 커밋됩니다.');
-  admin = admin.replace('href="/admin">Google 계정으로 로그인', 'href="admin/">GitHub 콘텐츠 편집기 열기');
-  admin = admin.replace('<script type="module" src="js/admin.js"></script>', '');
-  await writeFile('dist/admin.html', admin);
+  await writeFile('dist/admin.html', '<!doctype html><html lang="ko"><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=admin/"><title>CAN 관리자</title><a href="admin/">관리자 페이지 열기</a></html>');
   let config = await readFile('public/admin/config.yml', 'utf8');
   config = config.replace('public_folder: /DevCan/assets/images', `public_folder: ${base}assets/images`);
   if (process.env.DECAP_OAUTH_URL) {
@@ -69,6 +67,9 @@ export async function buildPages() {
     config = config.replace(/^  base_url: .+$/m, `  base_url: ${url.origin}`);
   }
   await writeFile('dist/admin/config.yml', config);
+  const settings = { ...parse(config), base };
+  await writeFile('dist/admin/settings.json', JSON.stringify(settings));
+  await build({ entryPoints: ['public/admin/app.js'], outfile: 'dist/admin/app.js', bundle: true, format: 'esm', platform: 'browser', target: ['es2022'], minify: true, define: { 'process.env.NODE_ENV': '"production"' }, alias: { path: 'path-browserify' }, legalComments: 'linked' });
   await writeFile('dist/.nojekyll', '');
   console.log(`GitHub Pages built in dist/ (base ${base}, branch main)`);
 }
