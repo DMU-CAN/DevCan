@@ -2,12 +2,13 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import { readFile, readdir, access } from 'node:fs/promises';
+import { contentFiles } from '../../scripts/pages.mjs';
 
 test('Pages uses Git JSON, preserves schemas and resolves all detail/media paths', async () => {
   const base = process.env.BASE_PATH ?? '/DevCan/';
   const data = JSON.parse(await readFile('dist/content/site.json', 'utf8'));
   for (const [folder, route, key] of [['gallery', 'activities', 'gallery'], ['projects', 'portfolio', 'projects']]) {
-    const files = (await readdir(`content/${folder}`)).filter(f => f.endsWith('.json'));
+    const files = await contentFiles(`content/${folder}`);
     assert.equal(data[key].length, files.length);
     const generated = await readdir(`dist/${route}`);
     assert.deepEqual(generated.filter(f => f !== 'index.html').sort(), files.map(f => f.slice(0, -5)).sort());
@@ -49,7 +50,7 @@ test('CMS image references map to files in the configured media library', async 
   const config = await readFile('public/admin/config.yml', 'utf8');
   const mediaFolder = config.match(/^media_folder: (.+)$/m)[1].trim();
   const publicFolder = config.match(/^public_folder: (.+)$/m)[1].trim();
-  const files = (await readdir('content/gallery')).filter(file => file.endsWith('.json'));
+  const files = await contentFiles('content/gallery');
   for (const file of files) {
     const item = JSON.parse(await readFile(`content/gallery/${file}`, 'utf8'));
     for (const image of [item.imageUrl, ...(item.images ?? [])].filter(Boolean)) {
@@ -65,7 +66,7 @@ test('grid thumbnails exist and changing the CMS image updates the frontend imag
   const config = await readFile('dist/admin/config.yml', 'utf8');
   const activitiesConfig = config.split('  - name: activities')[1].split('  - name: portfolio')[0];
   assert.ok(activitiesConfig.includes('name: thumbnail, label: 대표 이미지, widget: image'));
-  for (const file of await readdir('content/gallery')) {
+  for (const file of await contentFiles('content/gallery')) {
     if (!file.endsWith('.json')) continue;
     const item = JSON.parse(await readFile(`content/gallery/${file}`, 'utf8'));
     assert.equal(item.thumbnail, item.imageUrl, `${file} must display the same image in the CMS grid and website`);
@@ -86,4 +87,9 @@ test('grid thumbnails exist and changing the CMS image updates the frontend imag
   const result = handler({ entry: new Map([['collection', 'portfolio'], ['data', project]]) });
   assert.equal(result, project);
   assert.ok(!result.has('imageUrl'));
+});
+
+test('deleting the last entry leaves a valid empty collection even without its Git folder', async () => {
+  assert.deepEqual(await contentFiles('content/nonexistent-collection-for-test'), []);
+  await assert.rejects(contentFiles('package.json'), { code: 'ENOTDIR' });
 });

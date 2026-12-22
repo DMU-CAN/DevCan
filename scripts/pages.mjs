@@ -4,6 +4,10 @@ import { build } from 'esbuild';
 import { parse } from 'yaml';
 
 const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+export async function contentFiles(folder) {
+  try { return (await readdir(folder)).filter(file => file.endsWith('.json')).sort(); }
+  catch (error) { if (error.code === 'ENOENT') return []; throw error; }
+}
 export async function buildPages() {
   const rawBase = process.env.BASE_PATH ?? '/DevCan/';
   if (!/^\/(?:[A-Za-z0-9_-]+\/)*$/.test(rawBase)) throw new Error('BASE_PATH must be / or /path/');
@@ -26,7 +30,7 @@ export async function buildPages() {
   const data = structuredClone(siteCollections);
   for (const [folder, route, key] of [['gallery', 'activities', 'gallery'], ['projects', 'portfolio', 'projects']]) {
     data[key] = [];
-    for (const file of (await readdir(`content/${folder}`)).filter(f => f.endsWith('.json')).sort()) {
+    for (const file of await contentFiles(`content/${folder}`)) {
       const id = file.slice(0, -5);
       if (!/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error(`Invalid content filename: ${file}`);
       const item = JSON.parse(await readFile(`content/${folder}/${file}`, 'utf8'));
