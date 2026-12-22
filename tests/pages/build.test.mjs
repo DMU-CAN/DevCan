@@ -1,5 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
 import { readFile, readdir, access } from 'node:fs/promises';
 
 test('Pages uses Git JSON, preserves schemas and resolves all detail/media paths', async () => {
@@ -50,4 +51,31 @@ test('CMS image references map to files in the configured media library', async 
       assert.equal(new URL(image, 'https://dmu-can.github.io/DevCan/admin/').pathname, image);
     }
   }
+});
+
+test('grid thumbnails exist and changing the CMS image updates the frontend imageUrl', async () => {
+  const config = await readFile('dist/admin/config.yml', 'utf8');
+  const activitiesConfig = config.split('  - name: activities')[1].split('  - name: portfolio')[0];
+  assert.ok(activitiesConfig.includes('name: thumbnail, label: 대표 이미지, widget: image'));
+  for (const file of await readdir('content/gallery')) {
+    if (!file.endsWith('.json')) continue;
+    const item = JSON.parse(await readFile(`content/gallery/${file}`, 'utf8'));
+    assert.equal(item.thumbnail, item.imageUrl, `${file} must display the same image in the CMS grid and website`);
+  }
+  let handler;
+  let initialized = false;
+  vm.runInNewContext(await readFile('dist/admin/cms.js', 'utf8'), {
+    CMS: {
+      registerEventListener: event => { assert.equal(event.name, 'preSave'); handler = event.handler; },
+      init: () => { assert.ok(handler); initialized = true; }
+    }
+  });
+  assert.ok(initialized);
+  const changed = new Map([['thumbnail', '/DevCan/assets/images/replacement.png'], ['imageUrl', '/DevCan/assets/images/old.png']]);
+  const saved = handler({ entry: new Map([['collection', 'activities'], ['data', changed]]) });
+  assert.equal(saved.get('imageUrl'), '/DevCan/assets/images/replacement.png');
+  const project = new Map([['thumbnail', '/DevCan/assets/images/project.png'], ['title', 'Project']]);
+  const result = handler({ entry: new Map([['collection', 'portfolio'], ['data', project]]) });
+  assert.equal(result, project);
+  assert.ok(!result.has('imageUrl'));
 });

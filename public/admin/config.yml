@@ -25,7 +25,10 @@ collections:
     fields:
       - {name: title, label: 제목, widget: string}
       - {name: date, label: 날짜, widget: string, hint: '기존 형식: 2025.11 또는 2025.11.01'}
-      - {name: imageUrl, label: 대표 이미지, widget: image}
+      # Decap 3.10 grid cards infer thumbnail, but do not infer imageUrl.
+      # cms.js keeps the existing frontend imageUrl field in sync on save.
+      - {name: thumbnail, label: 대표 이미지, widget: image}
+      - {name: imageUrl, widget: hidden, required: false}
       - {name: category, label: 분류, widget: select, options: [news, study, event, project], default: news}
       - {name: size, label: 카드 크기, widget: select, options: [normal, large, tall], default: normal}
       - {name: order, label: 표시 순서, widget: number, value_type: int, default: 99}

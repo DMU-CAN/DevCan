@@ -133,6 +133,7 @@ R2는 무료 제공량이 있는 종량제입니다. 사진 용량 제한은 저
 - 설정 원본: `public/admin/config.yml`; Pages 산출물: `dist/admin/config.yml`.
 - CMS `activities` → `content/gallery/*.json` → 기존 `galleryGrid`.
 - CMS `portfolio` → `content/projects/*.json` → 기존 `projectsGrid`.
+- 활동 사진의 `thumbnail`은 Decap 카드형 목록의 대표 이미지입니다. `public/admin/cms.js`가 저장할 때 같은 값을 기존 `imageUrl`에도 반영하므로 홈페이지와 카드 이미지가 함께 변경됩니다. 포트폴리오 카드 역시 선택 필드 `thumbnail`이 등록된 글에 이미지를 표시합니다.
 - 기존 기본 데이터의 사진 8건과 프로젝트 6건을 JSON으로 이관했습니다. 새 글 추가·수정·삭제는 다음 빌드에서 자동 반영됩니다. 빈 컬렉션도 그대로 빈 목록을 표시하며 더미 데이터로 복원하지 않습니다.
 - 기존 필드와 타입을 유지했습니다. `desc`는 요약/설명, `team`은 팀·인원·역할입니다. 선택 필드 `images`, `period`, `thumbnail`, `link`, `body`를 추가했습니다. 본문은 일반 텍스트이며 줄바꿈을 보존하고 HTML은 이스케이프합니다.
 - 상세 경로는 `/DevCan/activities/<파일명>/`, `/DevCan/portfolio/<파일명>/`이며 기존 카드에서 접근합니다. 각각의 목록 경로도 제공합니다.
