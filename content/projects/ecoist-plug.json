@@ -1,0 +1,18 @@
+{
+  "id": "ecoist-plug",
+  "year": "2021",
+  "category": "env",
+  "badge": "환경",
+  "icon": "leaf",
+  "title": "에코이스트 플러그",
+  "subtitle": "친환경 제품 연결 플랫폼",
+  "team": "필요하조",
+  "desc": "쓰레기 감축 캠페인을 SNS와 연동해 확산하는 플랫폼. 친환경 판매자와 소비자를 연결하고 환경 인증 기업의 제품을 쉽게 찾아 구매할 수 있도록 지원합니다.",
+  "tags": [
+    "Platform",
+    "Eco-friendly",
+    "SNS",
+    "Campaign"
+  ],
+  "order": 5
+}

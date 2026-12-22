@@ -1,0 +1,62 @@
+backend:
+  name: github
+  repo: DMU-CAN/DevCan
+  branch: main
+  # Separate Cloudflare OAuth Worker; website hosting stays on GitHub Pages.
+  # Set Actions variable DECAP_OAUTH_URL after deploying oauth/wrangler.jsonc.
+  base_url: https://devcan-cms-oauth.dmu-can-1988.workers.dev
+  auth_endpoint: auth
+
+media_folder: assets/uploads
+# Rewritten by build:pages for BASE_PATH; stored paths are normalized at build time.
+public_folder: /DevCan/assets/uploads
+publish: true
+
+collections:
+  - name: activities
+    label: 활동 사진
+    folder: content/gallery
+    create: true
+    delete: true
+    extension: json
+    format: json
+    slug: '{{slug}}'
+    summary: '{{title}} · {{date}}'
+    fields:
+      - {name: title, label: 제목, widget: string}
+      - {name: date, label: 날짜, widget: string, hint: '기존 형식: 2025.11 또는 2025.11.01'}
+      - {name: imageUrl, label: 대표 이미지, widget: image}
+      - {name: category, label: 분류, widget: select, options: [news, study, event, project], default: news}
+      - {name: size, label: 카드 크기, widget: select, options: [normal, large, tall], default: normal}
+      - {name: order, label: 표시 순서, widget: number, value_type: int, default: 99}
+      - {name: desc, label: 설명, widget: text, required: false}
+      - {name: tags, label: 태그, widget: list, required: false}
+      - name: images
+        label: 갤러리 이미지
+        widget: list
+        required: false
+        field: {name: image, label: 이미지, widget: image}
+  - name: portfolio
+    label: 포트폴리오
+    folder: content/projects
+    create: true
+    delete: true
+    extension: json
+    format: json
+    slug: '{{slug}}'
+    summary: '{{title}} · {{year}}'
+    fields:
+      - {name: title, label: 프로젝트명, widget: string}
+      - {name: year, label: 연도, widget: string}
+      - {name: category, label: 분류, widget: select, options: [app, game, hw, env], default: app}
+      - {name: badge, label: 배지, widget: string, default: '앱/웹'}
+      - {name: icon, label: Lucide 아이콘 이름, widget: string, default: code-2}
+      - {name: subtitle, label: 부제, widget: string, required: false}
+      - {name: team, label: 참여 팀·인원·역할, widget: string}
+      - {name: desc, label: 요약, widget: text}
+      - {name: tags, label: 기술 태그, widget: list, required: false}
+      - {name: order, label: 표시 순서, widget: number, value_type: int, default: 99}
+      - {name: period, label: 기간, widget: string, required: false}
+      - {name: thumbnail, label: 썸네일, widget: image, required: false}
+      - {name: link, label: 프로젝트 링크, widget: string, required: false, pattern: ['^https?://.+$', 'http(s) 주소를 입력하세요.']}
+      - {name: body, label: 본문, widget: text, required: false}

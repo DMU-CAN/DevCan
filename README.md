@@ -115,3 +115,62 @@ npx wrangler deploy --dry-run
 6. 콘텐츠·지원서 JSON과 R2 사진을 백업하고 새 담당자가 로그인·업로드·지원서 조회를 확인합니다.
 
 R2는 무료 제공량이 있는 종량제입니다. 사진 용량 제한은 저장량을 제한하지만 읽기 요청 등의 비용까지 차단하는 과금 상한은 아닙니다. Cloudflare에서 사용량 알림을 설정하고 정기적으로 확인하세요.
+
+## GitHub Pages + Decap CMS (Git 저장소 기반 운영)
+
+### 사전 점검 및 구조
+
+- 작업 기준 브랜치: `main`, 원격 저장소: `DMU-CAN/DevCan`.
+- 프레임워크 없는 HTML/CSS/ES Modules와 `scripts/build.mjs`를 사용하며 출력은 `dist/`입니다.
+- 기존 `.github/workflows/deploy.yml`은 Cloudflare Workers 배포입니다. 기존 base 설정은 없었습니다.
+- 기존 관리자는 `admin.html` + `js/admin.js`이며 `/api/admin/*` → D1/R2에 저장합니다. `activities`는 주요 활동 소개이고, 활동 사진은 `gallery`, 포트폴리오는 `projects`입니다.
+- 기존 `npm run build`, Worker 및 관리자 API는 유지됩니다. **Pages는 `npm run build:pages`로 빌드**하며, 이 결과만 Pages에 올립니다. 두 빌드는 같은 `dist/`를 사용하므로 마지막 빌드 결과를 확인하세요.
+
+### 경로와 데이터
+
+- 기본 Pages 주소: `https://dmu-can.github.io/DevCan/`.
+- 기존 디자인의 관리자 진입: `/DevCan/admin.html` → GitHub 편집기 `/DevCan/admin/`. `/DevCan/admin`도 Pages의 디렉터리 리다이렉트로 연결됩니다.
+- 설정 원본: `public/admin/config.yml`; Pages 산출물: `dist/admin/config.yml`.
+- CMS `activities` → `content/gallery/*.json` → 기존 `galleryGrid`.
+- CMS `portfolio` → `content/projects/*.json` → 기존 `projectsGrid`.
+- 기존 기본 데이터의 사진 8건과 프로젝트 6건을 JSON으로 이관했습니다. 새 글 추가·수정·삭제는 다음 빌드에서 자동 반영됩니다. 빈 컬렉션도 그대로 빈 목록을 표시하며 더미 데이터로 복원하지 않습니다.
+- 기존 필드와 타입을 유지했습니다. `desc`는 요약/설명, `team`은 팀·인원·역할입니다. 선택 필드 `images`, `period`, `thumbnail`, `link`, `body`를 추가했습니다. 본문은 일반 텍스트이며 줄바꿈을 보존하고 HTML은 이스케이프합니다.
+- 상세 경로는 `/DevCan/activities/<파일명>/`, `/DevCan/portfolio/<파일명>/`이며 기존 카드에서 접근합니다. 각각의 목록 경로도 제공합니다.
+- `media_folder: assets/uploads`는 저장소 경로입니다. 빌드가 생성하는 `public_folder`는 기본 `/DevCan/assets/uploads`입니다. 기존 `assets/images/...`와 업로드 경로 모두 base를 반영합니다. 이미지 파일 누락은 빌드를 실패시킵니다.
+- 커스텀 도메인에서는 GitHub Actions 변수 `PAGES_BASE_PATH=/`로 설정하세요. 기본 프로젝트 배포에서는 `/DevCan/`입니다. 경로 변경 시 JSON 이미지 경로는 자동 정규화됩니다(기본 `/DevCan/` 및 저장소 상대 `assets/` 지원). 다른 사용자 정의 base 사이에서 이전할 때는 저장된 이미지 접두사도 수정하세요.
+- 임원진·주요 활동 소개·공지는 기존 정적 데이터를 사용합니다. D1/R2의 실제 운영 데이터는 자동 이관되지 않으므로 필요한 사진을 저장소로 복사하고 JSON을 준비하세요. 개인정보가 포함된 지원서는 공개 저장소에 옮기지 마세요.
+- GitHub Pages에는 지원서 API가 없으므로 접수 버튼을 비활성화하고 안내합니다. 기존 Cloudflare 빌드에서는 접수가 유지됩니다.
+
+### 인증: 별도 Cloudflare OAuth Worker
+
+홈페이지·관리자는 GitHub Pages, 콘텐츠·사진은 GitHub 저장소에 둡니다. 로그인만 `oauth/index.js` Worker가 처리합니다. `backend.name: github`와 `branch: main`을 유지합니다. Netlify 계정이나 `DECAP_SITE_DOMAIN`은 사용하지 않습니다.
+
+1. 로컬 터미널에서 `npx wrangler login`을 실행하고 브라우저에서 동아리 Cloudflare 계정으로 승인합니다.
+2. `npm run deploy:oauth`로 **`oauth/wrangler.jsonc`**의 `devcan-cms-oauth`를 배포하고 출력된 `https://devcan-cms-oauth.<계정>.workers.dev` 주소를 확인합니다. 이때 아직 Secret이 없어 `/auth`는 503을 반환하는 것이 정상입니다. 홈페이지용 루트 `wrangler.jsonc`로 배포하지 마세요. D1/R2/정적 파일 바인딩은 필요하지 않습니다.
+3. [GitHub OAuth 앱 생성](https://github.com/settings/applications/new): 이름 `DevCan CMS`, Homepage URL `https://dmu-can.github.io/DevCan/`, callback URL **`https://devcan-cms-oauth.<계정>.workers.dev/callback`**으로 등록합니다. 기존 앱을 재사용하면 callback을 이 주소로 바꿉니다.
+4. 아래 명령을 각각 실행하고 프롬프트에 실제 값을 입력합니다. Client Secret은 채팅·저장소·Actions 변수에 넣지 않습니다.
+
+   ```sh
+   npx wrangler secret put GITHUB_CLIENT_ID --config oauth/wrangler.jsonc
+   npx wrangler secret put GITHUB_CLIENT_SECRET --config oauth/wrangler.jsonc
+   ```
+
+5. 실제 배포 주소는 `https://devcan-cms-oauth.dmu-can-1988.workers.dev`이며 기본 config와 Actions 변수 `DECAP_OAUTH_URL`에 반영했습니다. GitHub OAuth callback은 **`https://devcan-cms-oauth.dmu-can-1988.workers.dev/callback`**을 사용합니다. 다른 Worker로 이전하면 이 변수도 변경합니다. 로컬 빌드 역시 동일한 환경 변수로 주소를 덮어쓸 수 있습니다.
+6. 허용 관리자 origin은 `oauth/wrangler.jsonc`의 `CMS_ORIGIN=https://dmu-can.github.io`입니다. 커스텀 도메인으로 옮기면 이 값도 변경 후 재배포합니다. origin에는 `/DevCan/` 같은 경로를 넣지 않습니다. 기본 Workers URL에서 Secure/HttpOnly/SameSite=Lax 쿠키를 사용하므로 동일 브라우저에서 로그인 시작부터 콜백까지 완료해야 합니다.
+7. Pages Source는 **GitHub Actions**로 확인했고 `PAGES_BASE_PATH=/DevCan/`도 등록했습니다. 편집자는 저장소 쓰기 권한과 조직 OAuth 앱 승인이 필요합니다. 현재 `higashiaka` 계정에는 관리자 권한이 있고 main 보호 규칙은 없습니다. 권한은 자동 확대하지 않았습니다. 프록시는 현재 공개 저장소에 맞춰 `public_repo` scope를 요청합니다. 비공개 저장소로 전환할 때는 scope와 운영 정책을 검토하세요.
+8. 변경 코드를 main에 반영하고 `/DevCan/admin/`에서 로그인·업로드·추가·수정·삭제와 Actions 재배포를 확인합니다. 테스트는 GitHub 토큰 교환을 모의하며 실제 계정 인증은 별도 검증해야 합니다.
+
+프록시 검증: `npm run test:oauth`, `npx wrangler deploy --config oauth/wrangler.jsonc --dry-run`.
+기존 홈페이지 Worker 배포는 `CLOUDFLARE_DEPLOY_ENABLED=true`일 때만 별도로 실행됩니다. OAuth Worker에는 이 변수를 활성화할 필요가 없습니다. 기존 Custom Domain/DNS 이전은 별도 작업입니다.
+
+공식 연동 규약: [Decap OAuth proxy](https://decapcms.org/docs/backends-overview/#using-github-with-an-oauth-proxy).
+
+### 로컬 검증
+
+```sh
+npm ci
+npm run build:pages
+node --test tests/pages/build.test.mjs
+```
+
+`dist/`를 정적 서버로 제공해 확인합니다. 기본 base `/DevCan/`를 그대로 시험하려면 `dist`를 서버의 `/DevCan/` 아래에 마운트하세요. 루트 경로 테스트는 PowerShell에서 `$env:BASE_PATH='/'; npm run build:pages; node --test tests/pages/build.test.mjs`로 빌드합니다. 이후 `Remove-Item Env:BASE_PATH`로 초기화합니다.

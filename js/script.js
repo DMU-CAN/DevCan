@@ -40,6 +40,11 @@ function showToast(msg) {
 window.showToast = showToast;
 
 async function loadCmsData() {
+  if (document.documentElement.dataset.contentSource === 'git') {
+    const response = await fetch('content/site.json');
+    if (!response.ok) throw new Error('콘텐츠를 불러오지 못했습니다.');
+    return response.json();
+  }
   try {
     const data = await api('/api/content');
     if (!CMS_COLLECTIONS.every(name => Array.isArray(data[name]))) throw new Error('Invalid CMS response');
@@ -95,11 +100,12 @@ function renderProjects(items) {
       <div class="project-meta">
         <div class="project-icon"><i data-lucide="${esc(project.icon)}"></i></div>
         <div class="project-info">
-          <h3 class="project-title">${esc(project.title)}</h3>
+          <h3 class="project-title">${project.detailUrl ? `<a href="${esc(project.detailUrl)}">${esc(project.title)}</a>` : esc(project.title)}</h3>
           <p class="project-subtitle">${esc(project.subtitle)}</p>
           <p class="project-team"><i data-lucide="users-2"></i> ${esc(project.team)}</p>
         </div>
       </div>
+      ${project.thumbnail ? `<img class="gallery-photo" style="height:180px" src="${esc(project.thumbnail)}" alt="${esc(project.title)}" loading="lazy" />` : ''}
       <p class="project-desc">${esc(project.desc)}</p>
       <ul class="project-tags">${(project.tags ?? []).map(tag => `<li>${esc(tag)}</li>`).join('')}</ul>
     </div>
@@ -134,12 +140,13 @@ function renderGallery(items) {
   if (!root) return;
   root.innerHTML = sortByOrder(items).map(item => `
     <div class="gallery-item ${item.size && item.size !== 'normal' ? esc(item.size) : ''}" data-category="${esc(item.category)}">
-      <div class="gallery-img">
+      <div class="gallery-img" style="position:relative">
         <img class="gallery-photo" src="${esc(item.imageUrl)}" alt="${esc(item.title)}" loading="lazy" />
         <div class="gallery-overlay">
           <h4>${esc(item.title)}</h4>
           <p>${esc(categoryLabel(item.category))} · ${esc(item.date)}</p>
         </div>
+        ${item.detailUrl ? `<a href="${esc(item.detailUrl)}" aria-label="${esc(item.title)} 상세 보기" style="position:absolute;inset:0;z-index:2"></a>` : ''}
       </div>
     </div>
   `).join('');
@@ -479,7 +486,7 @@ async function boot() {
   initCounter();
   initSmoothScroll();
   initAboutTilt();
-  renderCms(siteCollections);
+  if (document.documentElement.dataset.contentSource !== 'git') renderCms(siteCollections);
   const data = await loadCmsData();
   renderCms(data);
 }

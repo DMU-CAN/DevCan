@@ -1,6 +1,13 @@
-import { mkdir, cp, copyFile } from 'node:fs/promises';
+import { mkdir, cp, copyFile, rm } from 'node:fs/promises';
+import { buildPages } from './pages.mjs';
+
+if (process.argv.includes('--pages')) {
+  await buildPages();
+  process.exit(0);
+}
 
 // Only this allowlist is published. Backend files, secrets and application data stay private.
+await rm('dist', { recursive: true, force: true });
 await mkdir('dist', { recursive: true });
 for (const file of ['index.html', 'admin.html']) await copyFile(file, `dist/${file}`);
 for (const directory of ['css', 'assets']) await cp(directory, `dist/${directory}`, { recursive: true });

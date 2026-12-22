@@ -1,0 +1,18 @@
+{
+  "id": "grida",
+  "year": "2021",
+  "category": "env",
+  "badge": "환경",
+  "icon": "recycle",
+  "title": "그리다",
+  "subtitle": "이미지 기반 재활용 분류 앱",
+  "team": "가오리팀",
+  "desc": "사진 한 장으로 재활용 품목을 자동 분류하는 이미지 인식 앱. RAPP 기준을 반영한 분류 가이드를 제공해 전 세계 재활용률 문제에 대응합니다.",
+  "tags": [
+    "Image Recognition",
+    "Recycling",
+    "AI",
+    "환경"
+  ],
+  "order": 4
+}

@@ -1,0 +1,18 @@
+{
+  "id": "intro",
+  "year": "2019",
+  "category": "app",
+  "badge": "앱",
+  "icon": "music-2",
+  "title": "Intro",
+  "subtitle": "입문자를 위한 음악 창작 플랫폼",
+  "team": "옥타브",
+  "desc": "음악 분야의 높은 진입장벽을 낮추기 위한 DAW 기반 음악 창작 앱. 기타·피아노·드럼 등 다양한 악기를 타임라인 방식으로 편집하고 결과물을 소셜로 공유할 수 있습니다.",
+  "tags": [
+    "DAW",
+    "Music",
+    "Social",
+    "Mobile"
+  ],
+  "order": 2
+}

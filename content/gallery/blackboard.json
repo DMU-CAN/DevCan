@@ -1,0 +1,9 @@
+{
+  "id": "blackboard",
+  "imageUrl": "assets/images/int.jpg",
+  "size": "normal",
+  "category": "news",
+  "title": "칠판에 누가 그렸냐",
+  "date": "2025.11",
+  "order": 1
+}

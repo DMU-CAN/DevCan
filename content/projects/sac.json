@@ -1,0 +1,18 @@
+{
+  "id": "sac",
+  "year": "2019",
+  "category": "app",
+  "badge": "앱/웹",
+  "icon": "video",
+  "title": "SaC",
+  "subtitle": "Streaming as a CrossPlatform",
+  "team": "3TIP (Three Terminal Internet Protocol)",
+  "desc": "PC·Android·iOS를 아우르는 크로스플랫폼 실시간 CCTV 스트리밍 시스템. 실내 카메라를 통해 공간을 모니터링하고, 특이 상황 발생 시 즉시 알림을 발송합니다.",
+  "tags": [
+    "Cross-Platform",
+    "Streaming",
+    "CCTV",
+    "Real-time"
+  ],
+  "order": 1
+}

@@ -1,0 +1,18 @@
+{
+  "id": "network",
+  "year": "2021",
+  "category": "game",
+  "badge": "게임",
+  "icon": "gamepad-2",
+  "title": "네트워크",
+  "subtitle": "소규모 멀티플레이 교육 게임",
+  "team": "안정이김",
+  "desc": "소규모 네트워크 기반의 교육용 멀티플레이 게임. 퀴즈와 이동 제한, HP 시스템을 결합하며 MMR 기반 매칭으로 실력별 대전을 지원합니다.",
+  "tags": [
+    "Network",
+    "Multiplayer",
+    "Education",
+    "Game"
+  ],
+  "order": 3
+}

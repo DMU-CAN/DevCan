@@ -1,0 +1,13 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "devcan-cms-oauth",
+  "main": "index.js",
+  "compatibility_date": "2026-11-28",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "CMS_ORIGIN": "https://dmu-can.github.io"
+  }
+  // Secrets: GITHUB_CLIENT_ID and GITHUB_CLIENT_SECRET (wrangler secret put --config ...).
+  // No assets, D1 or R2 bindings. Never deploy using the root wrangler.jsonc.
+}

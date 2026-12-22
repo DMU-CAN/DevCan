@@ -1,0 +1,18 @@
+{
+  "id": "opc",
+  "year": "진행중",
+  "category": "hw",
+  "badge": "하드웨어",
+  "icon": "cpu",
+  "title": "OPC",
+  "subtitle": "Open Source Controller",
+  "team": "Nori Controller",
+  "desc": "MPU-6050 센서·적외선 카메라·버튼으로 구성된 오픈소스 게임 컨트롤러. PC/Xbox/PlayStation 등 다양한 플랫폼에서 입력 맵핑을 자유롭게 커스터마이징할 수 있습니다.",
+  "tags": [
+    "Hardware",
+    "Open Source",
+    "MPU-6050",
+    "Controller"
+  ],
+  "order": 6
+}

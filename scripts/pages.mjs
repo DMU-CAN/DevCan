@@ -1,0 +1,74 @@
+import { mkdir, cp, readFile, writeFile, readdir, rm } from 'node:fs/promises';
+import { siteCollections } from '../js/site-data.js';
+
+const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+export async function buildPages() {
+  const rawBase = process.env.BASE_PATH ?? '/DevCan/';
+  if (!/^\/(?:[A-Za-z0-9_-]+\/)*$/.test(rawBase)) throw new Error('BASE_PATH must be / or /path/');
+  const base = rawBase;
+  // This directory is exclusively generated output; clear it so deleted entries disappear.
+  await rm('dist', { recursive: true, force: true });
+  await mkdir('dist', { recursive: true });
+  for (const dir of ['css', 'js', 'assets']) await cp(dir, `dist/${dir}`, { recursive: true });
+  await cp('public/admin', 'dist/admin', { recursive: true });
+  const asset = value => {
+    if (!value) return '';
+    const path = String(value).replace(/^\/(?:DevCan\/)?/, '');
+    if (!path.startsWith('assets/') || path.split('/').includes('..') || /[\\?#]/.test(path)) {
+      throw new Error(`Use repository assets/ images, not external or legacy /media/ URLs: ${value}`);
+    }
+    return base + path;
+  };
+  const page = (title, content) => `<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escape(title)} | CAN</title><link rel="stylesheet" href="${base}css/styles.css"></head><body><main class="container" style="padding:60px 24px"><a href="${base}">← CAN 홈</a><article style="max-width:900px;margin:32px auto"><h1>${escape(title)}</h1>${content}</article></main></body></html>`;
+  const image = (src, title) => src ? `<img src="${escape(src)}" alt="${escape(title)}" style="max-width:100%;height:auto;margin:20px 0" loading="lazy">` : '';
+  const data = structuredClone(siteCollections);
+  for (const [folder, route, key] of [['gallery', 'activities', 'gallery'], ['projects', 'portfolio', 'projects']]) {
+    data[key] = [];
+    for (const file of (await readdir(`content/${folder}`)).filter(f => f.endsWith('.json')).sort()) {
+      const id = file.slice(0, -5);
+      if (!/^[a-zA-Z0-9_-]+$/.test(id)) throw new Error(`Invalid content filename: ${file}`);
+      const item = JSON.parse(await readFile(`content/${folder}/${file}`, 'utf8'));
+      if (typeof item.title !== 'string' || !item.title.trim()) throw new Error(`Missing title: ${file}`);
+      const required = key === 'gallery' ? ['date', 'imageUrl'] : ['year', 'team', 'desc'];
+      for (const field of required) if (typeof item[field] !== 'string') throw new Error(`Invalid ${field}: ${file}`);
+      const categories = key === 'gallery' ? ['news', 'study', 'event', 'project'] : ['app', 'game', 'hw', 'env'];
+      if (!categories.includes(item.category)) throw new Error(`Invalid category: ${file}`);
+      if (item.tags && (!Array.isArray(item.tags) || item.tags.some(t => typeof t !== 'string'))) throw new Error(`Invalid tags: ${file}`);
+      if (item.link && !/^https?:\/\//i.test(item.link)) throw new Error(`Invalid link: ${file}`);
+      for (const field of ['imageUrl', 'thumbnail']) if (item[field]) item[field] = asset(item[field]);
+      item.images = (item.images ?? []).map(asset);
+      for (const src of [item.imageUrl, item.thumbnail, ...item.images].filter(Boolean)) {
+        await readFile(src.slice(base.length)); // Fail on missing uploaded files.
+      }
+      item.id = id;
+      item.detailUrl = `${base}${route}/${id}/`;
+      data[key].push(item);
+      await mkdir(`dist/${route}/${id}`, { recursive: true });
+      const detail = `<p>${escape(item.date || item.period || item.year)}</p><p>${escape(item.team)}</p>${image(item.imageUrl || item.thumbnail, item.title)}<p style="white-space:pre-wrap">${escape(item.desc)}</p><p>${escape((item.tags ?? []).join(' · '))}</p><div style="white-space:pre-wrap">${escape(item.body)}</div>${item.images.map(src => image(src, item.title)).join('')}${item.link ? `<p><a href="${escape(item.link)}" rel="noopener noreferrer">프로젝트 방문</a></p>` : ''}`;
+      await writeFile(`dist/${route}/${id}/index.html`, page(item.title, detail));
+    }
+    await mkdir(`dist/${route}`, { recursive: true });
+    await writeFile(`dist/${route}/index.html`, page(key === 'gallery' ? '활동 사진' : '포트폴리오', data[key].length ? data[key].map(item => `<p><a href="${item.detailUrl}">${escape(item.title)}</a></p>`).join('') : '<p>등록된 콘텐츠가 없습니다.</p>'));
+  }
+  await mkdir('dist/content', { recursive: true });
+  await writeFile('dist/content/site.json', JSON.stringify(data));
+  let home = await readFile('index.html', 'utf8');
+  home = home.replace('<html lang="ko">', '<html lang="ko" data-content-source="git">');
+  home = home.replace('<script type="module" src="js/application-form.js"></script>', '<script type="module" src="js/pages-form.js"></script>');
+  await writeFile('dist/index.html', home);
+  let admin = await readFile('admin.html', 'utf8');
+  admin = admin.replace('허용된 Google 계정으로 로그인해주세요.', 'GitHub 계정으로 활동 사진과 포트폴리오를 관리합니다. 저장하면 main 브랜치에 커밋됩니다.');
+  admin = admin.replace('href="/admin">Google 계정으로 로그인', 'href="admin/">GitHub 콘텐츠 편집기 열기');
+  admin = admin.replace('<script type="module" src="js/admin.js"></script>', '');
+  await writeFile('dist/admin.html', admin);
+  let config = await readFile('public/admin/config.yml', 'utf8');
+  config = config.replace('public_folder: /DevCan/assets/uploads', `public_folder: ${base}assets/uploads`);
+  if (process.env.DECAP_OAUTH_URL) {
+    const url = new URL(process.env.DECAP_OAUTH_URL);
+    if (url.protocol !== 'https:' || url.pathname !== '/' || url.search || url.hash) throw new Error('DECAP_OAUTH_URL must be an HTTPS origin');
+    config = config.replace(/^  base_url: .+$/m, `  base_url: ${url.origin}`);
+  }
+  await writeFile('dist/admin/config.yml', config);
+  await writeFile('dist/.nojekyll', '');
+  console.log(`GitHub Pages built in dist/ (base ${base}, branch main)`);
+}
