@@ -1,7 +1,7 @@
 {
   "id": "donghyuk",
   "name": "김동혁",
-  "photoUrl": "/DevCan/assets/images/Donghyuk.png",
+  "photoUrl": "/DevCan/assets/images/can-72edebc0-47a7-4b30-96ee-625362bc8882.webp",
   "role": "general",
   "roleLabel": "총무",
   "grade": "컴퓨터소프트웨어공학과 3학년",
@@ -10,5 +10,6 @@
     "Python",
     "Backend"
   ],
-  "order": 3
+  "order": 3,
+  "bio": ""
 }
